@@ -1,0 +1,24 @@
+import { chromium } from '@playwright/test';
+const U = process.argv[2];
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+const bad = [];
+p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url()));
+p.on('pageerror', e => bad.push('ERR ' + e.message));
+await p.goto(U);
+await p.locator('.title-screen .btn').first().click();
+await p.getByLabel('Nome do descobridor').fill('Teste');
+await p.getByRole('button', { name: /Começar a aventura/ }).click();
+await p.waitForSelector('.dlg-card', { timeout: 30000 });
+for (let i = 0; i < 6; i++) { const c = p.locator('.dlg-card .btn'); if (!(await c.count())) break; await c.click().catch(() => {}); await p.waitForTimeout(250); }
+await p.getByRole('button', { name: 'Ir para um local' }).click();
+await p.getByRole('button', { name: /Reino dos Números/ }).click();
+await p.waitForSelector('.hud-title:has-text("Reino dos Números")', { timeout: 20000, state: 'attached' });
+await p.waitForTimeout(2000);
+await p.screenshot({ path: 'test-results/shots/public-mobile.png' });
+await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2000);
+await ctx.setOffline(true); await p.reload();
+await p.waitForSelector('.title-screen', { timeout: 10000 });
+console.log('mobile+offline OK; problemas:', bad);
+await b.close();
