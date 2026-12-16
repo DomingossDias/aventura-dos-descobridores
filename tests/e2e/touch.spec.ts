@@ -17,10 +17,11 @@ test('no telemóvel entra-se numa missão tocando na dica (sem Enter)', async ({
   await page.waitForSelector('.hud-title:has-text("Floresta das Palavras")', { timeout: 25000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'test-results/shots/touch-hint.png' });
-  // o avatar começa a (640, 660) junto à fogueira: a dica fica por cima dele
-  const box = (await page.locator('#game canvas').boundingBox())!;
-  const gx = 640, gy = 660 - 150 - 14 - 20;
-  await page.touchscreen.tap(box.x + (gx / 1280) * box.width, box.y + (gy / 720) * box.height);
+  // o avatar começa junto à fogueira: aparece a dica, que se TOCA (não há Enter)
+  const hint = page.locator('.world-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText('Toca aqui para entrar');
+  await hint.tap();
   await page.waitForSelector('.dlg-card', { timeout: 15000 });
   expect(await page.locator('.dlg-card').innerText()).toMatch(/Kiala|Avó|Tio/);
 });

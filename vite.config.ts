@@ -22,7 +22,7 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1500,
-    rollupOptions: { output: { manualChunks: { phaser: ['phaser'] } } },
+    rollupOptions: { output: { manualChunks: { three: ['three'] } } },
   },
   test: { include: ['tests/unit/**/*.test.ts'] },
 });

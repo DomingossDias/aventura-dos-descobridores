@@ -45,7 +45,7 @@ test('ecrã inicial, avatar, mapa e região (capturas)', async ({ page }) => {
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS}/04-mapa.png` });
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /Reino dos Números/ }).click();
+  await page.locator('.travel-btn', { hasText: /Reino dos Números/ }).click();
   await page.waitForSelector('.hud-title:has-text("Reino dos Números")', { timeout: 20000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${SHOTS}/05-regiao.png` });
@@ -54,7 +54,7 @@ test('ecrã inicial, avatar, mapa e região (capturas)', async ({ page }) => {
 
 async function openMissionViaList(page: Page, name: RegExp) {
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name }).click();
+  await page.locator('.travel-btn', { hasText: name }).click();
   await page.waitForSelector('.dlg-card', { timeout: 20000 });
   await skipDialogue(page);
   await page.waitForSelector('.mission-screen');
@@ -65,7 +65,7 @@ async function toRegion(page: Page, age: 'A' | 'B' = 'A') {
   await page.waitForSelector('.dlg-card', { timeout: 30000 });
   await skipDialogue(page);
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /Reino dos Números/ }).click();
+  await page.locator('.travel-btn', { hasText: /Reino dos Números/ }).click();
   await page.waitForSelector('.hud-title:has-text("Reino dos Números")', { timeout: 20000 });
 }
 

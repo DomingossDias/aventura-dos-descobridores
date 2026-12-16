@@ -12,11 +12,11 @@ test('A Ponte para 6–8 anos: põe as pranchas uma a uma e conta (sem divisões
   await page.locator('.title-screen .btn').first().click();
   await page.waitForSelector('.hud-top');
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /Reino dos Números/ }).click();
+  await page.locator('.travel-btn', { hasText: /Reino dos Números/ }).click();
   await page.waitForSelector('.hud-title:has-text("Reino dos Números")');
   await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /A Ponte/ }).click();
+  await page.locator('.travel-btn', { hasText: /A Ponte/ }).click();
   await page.waitForSelector('.dlg-card', { timeout: 25000 });
   for (let i = 0; i < 8; i++) { const c = page.locator('.dlg-card .btn'); if (!(await c.count())) break; await c.click().catch(() => {}); await page.waitForTimeout(200); }
   await page.waitForSelector('.mission-screen');

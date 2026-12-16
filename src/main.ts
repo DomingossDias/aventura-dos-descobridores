@@ -13,23 +13,20 @@ import { showAvatarCreator } from './ui/avatarCreator';
 import { showHud } from './ui/hud';
 import { applySettings } from './ui/settings';
 import { showTitle } from './ui/title';
-import type Phaser from 'phaser';
-import type { WorldApi } from './world/game';
+import type { World3D } from './world3d';
+import type { WorldApi } from './world3d';
 
-type GameMod = typeof import('./world/game');
+type GameMod = typeof import('./world3d');
 let mod: GameMod | null = null;
-let game: Phaser.Game | null = null;
+let game: World3D | null = null;
 const gameEl = () => document.getElementById('game')!;
 
 const TUKA = { name: 'Tuka', portrait: tukaSVG() };
 
 function showGame(on: boolean) {
   gameEl().classList.toggle('hidden', !on);
-  if (mod) mod.setGameRunning(game, on);
-  // com a missão aberta o mundo não pode ouvir Enter/Espaço (reabria o local onde o avatar está parado)
-  if (game?.input.keyboard) game.input.keyboard.enabled = on;
-  // com o contentor escondido o canvas perde o tamanho: recalcular ao voltar a mostrar
-  if (on && game) requestAnimationFrame(() => game?.scale.refresh());
+  // com a missão aberta o mundo não ouve o teclado nem desenha (e retoma ao voltar)
+  game?.setRunning(on);
 }
 
 const api: WorldApi = {
@@ -64,7 +61,7 @@ function loadingScreen() {
 
 async function openScene(scene: 'World' | 'Numeros' | 'Palavras') {
   loadingScreen();
-  mod ??= await import('./world/game');
+  mod ??= await import('./world3d');
   game = await mod.ensureGame(api);
   await mod.showScene(game, scene);
   showGame(true);
@@ -81,8 +78,7 @@ function placesOf(kind: 'world' | 'region', regionId = '') {
 }
 
 function currentExplore() {
-  const s = game?.scene.getScenes(true)[0] as unknown as { goTo(id: string): void } | undefined;
-  return s;
+  return game;
 }
 
 async function enterWorld() {
