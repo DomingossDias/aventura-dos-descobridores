@@ -293,3 +293,52 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Floresta das Palavras ---------- */
+.prompt small { display: block; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet); margin-bottom: 0.15em; }
+.word-clue { font-size: 1.5rem; }
+.big-prompt { font-size: 1.7rem; padding: 0.8em 1.3em; }
+
+.syl-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; background: rgba(255, 255, 255, 0.55); padding: 0.9rem; border-radius: 28px; }
+.syl-slot { min-width: 96px; height: 88px; padding: 0 0.6rem; border-radius: 22px; border: 4px dashed var(--sun-d); background: #fff7d1; font-family: var(--font-title); font-weight: 800; font-size: 2.1rem; color: var(--ink); box-shadow: 0 5px 0 rgba(27, 42, 65, 0.15); }
+.syl-slot.filled { border-style: solid; border-color: #cfd8e3; background: #fff; }
+.syl-slot.locked { background: #d9fff5; border-color: var(--teal); }
+.syl-slot.right { background: #d9fff5; border-color: var(--teal); animation: bounce 0.5s ease; }
+.syl-slot.shake { animation: shake 0.5s; border-color: var(--coral); }
+.syl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; max-width: 760px; }
+.syl-chip { min-width: 88px; height: 78px; padding: 0 1rem; border-radius: 999px; border: 0; background: var(--sky); color: #fff; font-family: var(--font-title); font-weight: 800; font-size: 2rem; box-shadow: 0 6px 0 #2563c4; transition: transform 0.12s; }
+.syl-chip:hover:not(:disabled) { transform: translateY(-3px); }
+.syl-chip:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #2563c4; }
+.syl-chip:disabled { opacity: 0.25; box-shadow: none; }
+
+.story-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; width: min(100%, 760px); }
+.story-slots.right .story-slot { border-color: var(--teal); background: #e9fbf7; }
+.story-slot { display: flex; align-items: center; gap: 0.6rem; min-height: 58px; padding: 0.25rem 0.5rem 0.25rem 0.35rem; border-radius: 20px; background: rgba(255, 255, 255, 0.6); border: 3px dashed #b9c6d8; }
+.story-slot.filled { border-style: solid; border-color: transparent; background: rgba(255, 255, 255, 0.85); }
+.story-slot.wrong { border-style: solid; border-color: var(--coral); background: #fff1ea; animation: shake 0.5s; }
+.story-n { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--violet); color: #fff; display: grid; place-items: center; font-family: var(--font-title); font-weight: 800; font-size: 1.2rem; }
+.story-ph { color: #7c8aa3; font-weight: 700; }
+.story-pool { display: flex; flex-direction: column; gap: 0.45rem; width: min(100%, 760px); background: rgba(255, 255, 255, 0.6); padding: 0.6rem; border-radius: 24px; }
+.story-card { flex: 1; text-align: left; font: inherit; font-weight: 800; font-size: 1.15rem; line-height: 1.3; color: var(--ink); background: #fff; border: 0; border-radius: 18px; padding: 0.6rem 0.9rem; box-shadow: 0 4px 0 rgba(27, 42, 65, 0.18); transition: transform 0.12s; }
+.story-card:hover:not(:disabled) { transform: translateY(-2px); }
+.story-card.in { background: transparent; box-shadow: none; padding: 0.2rem 0.4rem; }
+.story-card.gone { opacity: 0.2; box-shadow: none; }
+.story-card:disabled { cursor: default; }
+
+.choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; max-width: 900px; }
+.choice { min-width: 170px; min-height: 84px; padding: 0.5rem 1.3rem; border-radius: 24px; border: 0; background: #fff; color: var(--ink); font-family: var(--font-title); font-weight: 800; font-size: 1.7rem; box-shadow: 0 6px 0 rgba(27, 42, 65, 0.2); transition: transform 0.12s; }
+.choice:hover:not(:disabled) { transform: translateY(-3px); background: #f3f9ff; }
+.choice.right { background: #c8f2e6; box-shadow: 0 6px 0 #2ec4b6; animation: bounce 0.5s ease; }
+.choice.wrong { background: #ffe1dc; color: #9a5a50; opacity: 0.55; box-shadow: none; }
+.choice.glow { animation: pulse 0.9s ease-in-out infinite; box-shadow: 0 0 0 6px #ffe27a, 0 6px 0 rgba(27, 42, 65, 0.2); }
+
+@media (max-width: 700px), (max-height: 520px) {
+  .word-clue { font-size: 1.1rem; }
+  .big-prompt { font-size: 1.25rem; }
+  .syl-slot { min-width: 64px; height: 62px; font-size: 1.5rem; }
+  .syl-chip { min-width: 62px; height: 56px; font-size: 1.4rem; padding: 0 0.7rem; }
+  .story-card { font-size: 0.95rem; padding: 0.45rem 0.7rem; }
+  .story-slot { min-height: 46px; }
+  .story-n { width: 30px; height: 30px; font-size: 1rem; }
+  .choice { min-width: 130px; min-height: 64px; font-size: 1.25rem; }
+}

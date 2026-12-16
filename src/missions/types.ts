@@ -1,4 +1,4 @@
-export type EngineId = 'bridge' | 'sequence' | 'share';
+export type EngineId = 'bridge' | 'sequence' | 'share' | 'syllables' | 'order' | 'choice';
 
 export interface MissionDef {
   id: string;
@@ -12,6 +12,8 @@ export interface MissionDef {
   intro: string[];
   outro: string;
   reward: { item: string; name: string };
+  /** banco de perguntas do motor «choice» */
+  bank?: 'ortografia';
 }
 
 export interface BridgeStep {
@@ -42,5 +44,29 @@ export interface ShareRound {
   baskets: number;
   each: number;
   remainder: number;
+  hint: string;
+}
+
+/* ---------- Floresta das Palavras ---------- */
+export interface SyllableRound {
+  word: string;
+  syllables: string[];
+  clue: string;
+  /** sílabas misturadas (inclui falsas, no nível mais alto) */
+  chips: string[];
+  hint: string;
+}
+export interface OrderRound {
+  title: string;
+  /** frases por ordem certa */
+  lines: string[];
+  /** frases baralhadas (nunca já na ordem certa) */
+  cards: string[];
+  hint: string;
+}
+export interface ChoiceRound {
+  prompt: string;
+  options: string[];
+  answer: number;
   hint: string;
 }

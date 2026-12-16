@@ -74,11 +74,12 @@ class Store {
     this.commit();
   }
 
+  /** Marca uma região/ecrã como visitado; visitar de novo passa-o para o fim (= o mais recente). */
   visit(id: string) {
-    if (!this.data.visited.includes(id)) {
-      this.data.visited.push(id);
-      this.commit();
-    }
+    const v = this.data.visited;
+    if (v[v.length - 1] === id) return;
+    this.data.visited = [...v.filter((x) => x !== id), id];
+    this.commit();
   }
 
   totalStars() {
