@@ -9,7 +9,7 @@ test('no telemóvel entra-se numa missão tocando na dica (sem Enter)', async ({
     missions: { 'numeros-ponte': { done: true, stars: 3, attempts: 1 }, 'numeros-tambores': { done: true, stars: 3, attempts: 1 } },
     inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros', 'aviso-palavras'],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })));
-  await page.goto('/');
+  await page.goto('./');
   await page.locator('.title-screen .btn').first().click();
   await page.waitForSelector('.hud-top');
   await page.getByRole('button', { name: 'Ir para um local' }).click();
