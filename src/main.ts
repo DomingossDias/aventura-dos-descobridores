@@ -96,7 +96,7 @@ async function enterWorld() {
     store.visit('intro');
     await dialogue(TUKA, [
       `Olá, ${store.data.profile?.name ?? 'descobridor'}! Eu sou a Tuka, a coruja exploradora.`,
-      'O mundo perdeu os seus conhecimentos e só tu o podes ajudar. Toca no mapa para andares, ou usa as setas do teclado.',
+      `O mundo perdeu os seus conhecimentos e só tu o podes ajudar. Toca no mapa para andares${window.matchMedia('(pointer: coarse)').matches ? '.' : ', ou usa as setas do teclado.'}`,
       'Vamos começar pelo Reino dos Números. Toca no marcador dourado!',
     ]);
   }
