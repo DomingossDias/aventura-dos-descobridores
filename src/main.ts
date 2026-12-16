@@ -5,7 +5,7 @@ import './styles/main.css';
 import { tukaSVG } from './art/guide';
 import { audio } from './audio/audio';
 import { store } from './core/store';
-import { NUMEROS_MISSIONS, missionById } from './missions/content/numeros';
+import { REGIONS, missionById, regionById } from './missions/regions';
 import { runMission } from './missions/runner';
 import { dialogue } from './ui/dialogue';
 import { fromHTML, h, setScreen } from './ui/dom';
@@ -35,19 +35,21 @@ const api: WorldApi = {
     const def = missionById(id);
     if (!def) return;
     showGame(false);
-    void runMission(def, () => void enterRegion('numeros'));
+    void runMission(def, () => void enterRegion(def.region));
   },
   openRegion(id) {
-    if (id === 'numeros') {
-      store.visit('numeros');
-      void enterRegion('numeros');
+    const reg = regionById(id);
+    if (!reg || !reg.unlock().open) {
+      api.lockedRegion(id);
+      return;
     }
+    store.visit(id);
+    void enterRegion(id);
   },
-  lockedRegion() {
-    void dialogue(TUKA, [
-      'Esta região ainda está escondida no nevoeiro!',
-      'Primeiro vamos explorar o Reino dos Números. As outras regiões vão abrir mais tarde, quando o mapa estiver completo.',
-    ]);
+  lockedRegion(id) {
+    const reg = regionById(id);
+    const hint = reg ? reg.unlock().hint : 'Esta região ainda não está pronta. Vai abrir em breve!';
+    void dialogue(TUKA, ['Esta região ainda está escondida no nevoeiro!', hint]);
   },
   say(text) {
     void dialogue(TUKA, [text]);
@@ -58,7 +60,7 @@ function loadingScreen() {
   setScreen(h('div', { class: 'screen loading' }, fromHTML(tukaSVG(), 'loading-tuka'), h('p', {}, 'A preparar a aventura…')));
 }
 
-async function openScene(scene: 'World' | 'Numeros') {
+async function openScene(scene: 'World' | 'Numeros' | 'Palavras') {
   loadingScreen();
   mod ??= await import('./world/game');
   game = await mod.ensureGame(api);
@@ -66,15 +68,14 @@ async function openScene(scene: 'World' | 'Numeros') {
   showGame(true);
 }
 
-function placesOf(kind: 'world' | 'region') {
+function placesOf(kind: 'world' | 'region', regionId = '') {
   return kind === 'world'
     ? [
-        { id: 'numeros', label: 'Reino dos Números' },
-        { id: 'palavras', label: 'Floresta das Palavras', locked: true },
+        ...REGIONS.map((r) => ({ id: r.id as string, label: r.name, locked: !r.unlock().open })),
         { id: 'ciencia', label: 'Vale da Ciência', locked: true },
         { id: 'decisoes', label: 'Cidade das Decisões', locked: true },
       ]
-    : NUMEROS_MISSIONS.map((m) => ({ id: m.id, label: m.title }));
+    : (regionById(regionId)?.missions ?? []).map((m) => ({ id: m.id, label: m.title }));
 }
 
 function currentExplore() {
@@ -99,16 +100,21 @@ async function enterWorld() {
       'Vamos começar pelo Reino dos Números. Toca no marcador dourado!',
     ]);
   }
+  if (regionById('palavras')?.unlock().open && !store.data.visited.includes('aviso-palavras')) {
+    store.visit('aviso-palavras');
+    await dialogue(TUKA, ['Olha! O nevoeiro desapareceu e abriu-se um caminho para a Floresta das Palavras.', 'Lá vais ler, escrever e descobrir muitas histórias. Toca na floresta, no canto de cima à esquerda!']);
+  }
 }
 
-async function enterRegion(id: 'numeros') {
-  void id;
-  await openScene('Numeros');
+async function enterRegion(id: string) {
+  const reg = regionById(id);
+  if (!reg) return;
+  await openScene(reg.scene);
   showHud({
     backLabel: 'Voltar ao mapa',
     onBack: () => void enterWorld(),
-    title: 'Reino dos Números',
-    places: placesOf('region'),
+    title: reg.name,
+    places: placesOf('region', id),
     goTo: (mid) => currentExplore()?.goTo(mid),
   });
 }

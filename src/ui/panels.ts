@@ -1,6 +1,6 @@
 import { ITEM_ICONS } from '../art/icons';
 import { avatarSVG } from '../art/avatar';
-import { NUMEROS_MISSIONS, REGION_MEDAL } from '../missions/content/numeros';
+import { REGIONS } from '../missions/regions';
 import { store } from '../core/store';
 import { button, fromHTML, h, modal } from './dom';
 import { applySettings } from './settings';
@@ -8,31 +8,29 @@ import { applySettings } from './settings';
 export function openInventory() {
   const inv = store.data.inventory;
   const grid = h('div', { class: 'inv-grid' });
-  for (const m of NUMEROS_MISSIONS) {
-    const have = inv.includes(m.reward.item);
+  for (const reg of REGIONS) {
+    for (const m of reg.missions) {
+      const have = inv.includes(m.reward.item);
+      grid.append(
+        h('div', { class: `inv-item ${have ? '' : 'locked'}`, 'aria-label': have ? m.reward.name : 'Objeto por descobrir' },
+          fromHTML(have ? ITEM_ICONS[m.reward.item] : ITEM_ICONS.cadeado, 'inv-ico'),
+          h('span', {}, have ? m.reward.name : 'Por descobrir'),
+          have ? null : h('small', {}, `Missão: ${m.title}`)),
+      );
+    }
+    const hasMedal = store.data.medals.includes(reg.medal.id);
     grid.append(
-      h('div', { class: `inv-item ${have ? '' : 'locked'}`, 'aria-label': have ? m.reward.name : 'Objeto por descobrir' },
-        fromHTML(have ? ITEM_ICONS[m.reward.item] : ITEM_ICONS.cadeado, 'inv-ico'),
-        h('span', {}, have ? m.reward.name : 'Por descobrir'),
-        have ? null : h('small', {}, `Missão: ${m.title}`)),
+      h('div', { class: `inv-item ${hasMedal ? '' : 'locked'}` },
+        fromHTML(hasMedal ? ITEM_ICONS.medalha : ITEM_ICONS.cadeado, 'inv-ico'),
+        h('span', {}, hasMedal ? reg.medal.name : 'Medalha por ganhar'),
+        hasMedal ? null : h('small', {}, `Conclui as ${reg.missions.length} missões: ${reg.name}`)),
     );
   }
-  const hasMedal = store.data.medals.includes(REGION_MEDAL.id);
-  grid.append(
-    h('div', { class: `inv-item ${hasMedal ? '' : 'locked'}` },
-      fromHTML(hasMedal ? ITEM_ICONS.medalha : ITEM_ICONS.cadeado, 'inv-ico'),
-      h('span', {}, hasMedal ? REGION_MEDAL.name : 'Medalha por ganhar'),
-      hasMedal ? null : h('small', {}, 'Conclui as 3 missões do Reino dos Números')),
-  );
   const p = store.data.profile;
   modal('O teu saco de aventura', h('div', {}, p ? h('div', { class: 'inv-profile' }, fromHTML(avatarSVG(p.avatar), 'inv-avatar'), h('strong', {}, p.name)) : null, grid));
 }
 
-const SKILL_NAMES: Record<string, string> = {
-  'numeros.multiplicacao': 'Multiplicação e divisão (A Ponte)',
-  'numeros.padroes': 'Padrões e sequências (Os Tambores)',
-  'numeros.partilha': 'Partilha em partes iguais (A Colheita)',
-};
+const SKILL_NAMES: Record<string, string> = Object.assign({}, ...REGIONS.map((r) => r.skills));
 
 export function openParents(onChanged?: () => void) {
   const st = store.data.settings;
@@ -78,13 +76,17 @@ export function openParents(onChanged?: () => void) {
   const panel = () => {
     host.replaceChildren();
     const p = store.data.profile;
-    const total = NUMEROS_MISSIONS.length;
-    const done = NUMEROS_MISSIONS.filter((m) => store.isDone(m.id)).length;
+    const stars = (ids: string[]) => ids.reduce((n, id) => n + (store.data.missions[id]?.stars ?? 0), 0);
+    const regionRows = REGIONS.map((r) => {
+      const done = r.missions.filter((m) => store.isDone(m.id)).length;
+      const open = r.unlock().open;
+      return h('tr', { class: open ? '' : 'muted' }, h('td', {}, r.name), h('td', {}, open ? `${done} de ${r.missions.length}` : 'ainda por abrir'), h('td', {}, open ? String(stars(r.missions.map((m) => m.id))) : '–'));
+    });
     const regions = h('table', { class: 'ptable' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Região'), h('th', {}, 'Missões'), h('th', {}, 'Estrelas'))),
       h('tbody', {},
-        h('tr', {}, h('td', {}, 'Reino dos Números'), h('td', {}, `${done} de ${total}`), h('td', {}, String(store.totalStars()))),
-        ...['Floresta das Palavras', 'Vale da Ciência', 'Cidade das Decisões'].map((n) => h('tr', { class: 'muted' }, h('td', {}, n), h('td', {}, 'ainda não disponível'), h('td', {}, '–'))),
+        ...regionRows,
+        ...['Vale da Ciência', 'Cidade das Decisões'].map((n) => h('tr', { class: 'muted' }, h('td', {}, n), h('td', {}, 'ainda não disponível'), h('td', {}, '–'))),
       ));
     const skills = h('table', { class: 'ptable' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Competência'), h('th', {}, 'Nível (1–5)'), h('th', {}, 'Certas à 1.ª'))),

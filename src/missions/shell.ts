@@ -1,6 +1,6 @@
 import { audio, speak } from '../audio/audio';
 import { ITEM_ICONS } from '../art/icons';
-import { missionBackdrop } from '../art/scenes';
+import { BackdropKind, missionBackdrop } from '../art/scenes';
 import { tukaSVG } from '../art/guide';
 import { Rng } from '../core/rng';
 import { store } from '../core/store';
@@ -21,7 +21,9 @@ export interface Shell {
   exited: boolean;
 }
 
-const BACKDROP: Record<string, 'river' | 'drums' | 'orchard'> = { bridge: 'river', sequence: 'drums', share: 'orchard' };
+const BACKDROP: Record<string, BackdropKind> = {
+  bridge: 'river', sequence: 'drums', share: 'orchard', syllables: 'forest', order: 'glade', choice: 'grove',
+};
 
 export function createShell(def: MissionDef, rng: Rng, onExit: () => void): Shell {
   const progress = h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Progresso da missão' });

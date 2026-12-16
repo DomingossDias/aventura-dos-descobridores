@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import { avatarSVG } from '../art/avatar';
 import {
   bridgeSprite, cloudSVG, goldenDrumSprite, lockedFogSVG, mangoBasketSprite, markerSVG,
-  noteSVG, numerosRegionSVG, sparkleSVG, worldMapSVG,
+  noteSVG, numerosRegionSVG, palavrasRegionSVG, sparkleSVG, worldMapSVG,
+  bookSprite, campfireSprite, lupaSprite,
 } from '../art/scenes';
 import { store } from '../core/store';
 import { NumerosScene } from './NumerosScene';
+import { PalavrasScene } from './PalavrasScene';
 import { WorldScene } from './WorldScene';
 
 export interface WorldApi {
@@ -42,6 +44,10 @@ class BootScene extends Phaser.Scene {
     const jobs = [
       add('bg-world', worldMapSVG(), 1280, 720, DPR),
       add('bg-numeros', numerosRegionSVG(), 1280, 720, DPR),
+      add('bg-palavras', palavrasRegionSVG(), 1280, 720, DPR),
+      add('book', bookSprite(), 90, 84, 2),
+      add('fire', campfireSprite(), 80, 100, 2),
+      add('lupa', lupaSprite(), 84, 84, 2),
       add('cloud', cloudSVG(), 240, 110, DPR),
       add('marker', markerSVG(false), 80, 92, 2),
       add('marker-done', markerSVG(true), 80, 92, 2),
@@ -76,7 +82,7 @@ export async function ensureGame(api: WorldApi): Promise<Phaser.Game> {
     height: 720,
     backgroundColor: '#4cc9f0',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, WorldScene, NumerosScene],
+    scene: [BootScene, WorldScene, NumerosScene, PalavrasScene],
     render: { antialias: true, powerPreference: 'low-power' },
     banner: false,
     // sem isto, cliques nos botões HTML por cima do jogo também seriam lidos pelo Phaser
@@ -89,7 +95,7 @@ export async function ensureGame(api: WorldApi): Promise<Phaser.Game> {
 }
 
 /** Recria a textura do avatar (depois de editar) e entra numa cena. */
-export async function showScene(g: Phaser.Game, key: 'World' | 'Numeros') {
+export async function showScene(g: Phaser.Game, key: 'World' | 'Numeros' | 'Palavras') {
   const av = store.data.profile?.avatar;
   if (av) {
     const img = await loadImage(avatarSVG(av), 200, 250, 1.5);

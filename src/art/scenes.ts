@@ -280,23 +280,140 @@ export function noteSVG(): string {
 }
 
 /* ------------- Fundos suaves das missões (por trás do painel) ------------- */
-export function missionBackdrop(kind: 'river' | 'drums' | 'orchard'): string {
-  const r = makeRng(kind.length * 7);
-  const skies = {
+export type BackdropKind = 'river' | 'drums' | 'orchard' | 'forest' | 'glade' | 'grove';
+
+function leafyTree(x: number, y: number, s = 1, c = '#2f8f4e', c2 = '#4fb56a', trunk = '#7a5230'): string {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="3" rx="70" ry="11" fill="#1b2a41" opacity=".18"/>
+    <path d="M-16 0 Q-12 -90 -20 -170 L20 -170 Q12 -90 18 0Q0 8 -16 0Z" fill="${trunk}"/><path d="M6 -10 Q12 -90 8 -160" stroke="#a37444" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>
+    <g fill="${c}"><circle cx="-62" cy="-196" r="52"/><circle cx="0" cy="-232" r="66"/><circle cx="64" cy="-198" r="54"/><circle cx="0" cy="-170" r="58"/></g>
+    <g fill="${c2}" opacity=".8"><circle cx="-56" cy="-212" r="26"/><circle cx="-6" cy="-250" r="30"/><circle cx="58" cy="-214" r="24"/></g></g>`;
+}
+
+function mushroom(x: number, y: number, s = 1): string {
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="22" ry="5" fill="#1b2a41" opacity=".2"/><path d="M-6 0 Q-8 -18 -5 -26 H5 Q8 -18 6 0Z" fill="#fff3dc"/>
+    <path d="M-30 -24 Q-28 -58 0 -60 Q28 -58 30 -24Q0 -14 -30 -24Z" fill="#ef476f"/><circle cx="-12" cy="-42" r="5" fill="#fff"/><circle cx="8" cy="-48" r="4" fill="#fff"/><circle cx="16" cy="-34" r="3.5" fill="#fff"/></g>`;
+}
+
+export function missionBackdrop(kind: BackdropKind): string {
+  const r = makeRng(kind.length * 7 + kind.charCodeAt(0));
+  const skies: Record<BackdropKind, [string, string]> = {
     river: ['#6fd0f7', '#d4f3ff'],
     drums: ['#ff9f68', '#ffe3b0'],
     orchard: ['#8be0c8', '#fff3c4'],
-  } as const;
+    forest: ['#8fe0c0', '#f1ffd6'],
+    glade: ['#ffb27a', '#fff0bd'],
+    grove: ['#9fd8ff', '#e6fbd9'],
+  };
   const [a, b] = skies[kind];
-  const ground = kind === 'drums' ? ['#d9a45a', '#a8702f'] : ['#7fcf6d', '#3f9a4d'];
+  const ground = kind === 'drums' ? ['#d9a45a', '#a8702f'] : kind === 'glade' ? ['#5fb36a', '#2f7a46'] : ['#7fcf6d', '#3f9a4d'];
+  const ridges: Record<BackdropKind, [string, string]> = {
+    river: ['#a8e0b4', '#7fcf8a'], drums: ['#f0b87a', '#e09a5a'], orchard: ['#a8e0b4', '#7fcf8a'],
+    forest: ['#7cc58f', '#4fa56a'], glade: ['#7bbf7e', '#3f9a5a'], grove: ['#9ad8a6', '#6fc88a'],
+  };
+  const trees =
+    kind === 'orchard' ? baobab(1090, 520, 1) + baobab(150, 540, 0.8)
+    : kind === 'river' || kind === 'drums' ? acacia(1080, 520, 1) + acacia(180, 540, 0.9)
+    : leafyTree(1110, 560, 1.0) + leafyTree(120, 570, 0.9, '#2a8049', '#47a863') + leafyTree(960, 520, 0.55) + leafyTree(300, 520, 0.5, '#3a9a58', '#5cc078');
+  const extra = kind === 'glade' ? `<ellipse cx="640" cy="640" rx="360" ry="90" fill="#ffb347" opacity=".18"/>` : kind === 'forest' ? mushroom(1000, 690, 0.9) + mushroom(260, 700, 0.7) : '';
   return svg(`<defs>${SUN_DEF}<linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
   <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ground[0]}"/><stop offset="1" stop-color="${ground[1]}"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#bs)"/>${sun(1060, 150, 48)}${cloud(240, 120, 1)}${cloud(760, 80, 0.8, 0.9)}
-  ${ridge(420, 28, 0.006, 2, kind === 'drums' ? '#f0b87a' : '#a8e0b4')}${ridge(470, 20, 0.008, 5, kind === 'drums' ? '#e09a5a' : '#7fcf8a')}
-  ${kind === 'orchard' ? baobab(1090, 520, 1) + baobab(150, 540, 0.8) : acacia(1080, 520, 1) + acacia(180, 540, 0.9)}
-  ${ridge(520, 12, 0.01, 1, 'url(#bg)')}${grass(r, 70, 530, 715, '#2f8a43', '#6fcf6b')}${flowers(r, 14, 560, 710)}`);
+  ${ridge(420, 28, 0.006, 2, ridges[kind][0])}${ridge(470, 20, 0.008, 5, ridges[kind][1])}
+  ${trees}
+  ${ridge(520, 12, 0.01, 1, 'url(#bg)')}${grass(r, 70, 530, 715, '#2f8a43', '#6fcf6b')}${flowers(r, 14, 560, 710)}${extra}`);
 }
 
 export function cloudSVG(): string {
   return svg(cloud(110, 60, 1), 240, 110);
+}
+
+/* ------------------------- REGIÃO: FLORESTA DAS PALAVRAS ------------------------- */
+export const PALAVRAS_SPOTS = {
+  start: { x: 640, y: 660 },
+  silabas: { x: 330, y: 610 },
+  historia: { x: 720, y: 640 },
+  erros: { x: 1010, y: 590 },
+  bookSprite: { x: 205, y: 470 },
+  fireSprite: { x: 840, y: 618 },
+  lupaSprite: { x: 1180, y: 625 },
+} as const;
+
+function plaque(x: number, y: number, rot: number, text: string, w = 76): string {
+  return `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 -40 V0" stroke="#6b4a2a" stroke-width="3"/>
+    <rect x="${-w / 2}" y="0" width="${w}" height="40" rx="8" fill="#d9a45a" stroke="#8a5a2b" stroke-width="4"/>
+    <text x="0" y="29" text-anchor="middle" font-family="Verdana, Arial, sans-serif" font-weight="800" font-size="24" fill="#4a2f14">${text}</text></g>`;
+}
+
+export function palavrasRegionSVG(): string {
+  const r = makeRng(33);
+  const rays = [180, 420, 700, 980].map((x, i) => `<path d="M${x} 0 L${x + 120} 0 L${x + 260 - i * 20} 520 L${x + 60} 520Z" fill="#fffbd0" opacity=".13"/>`).join('');
+  const back = [90, 230, 380, 520, 600, 840, 960, 1100, 1220].map((x, i) => leafyTree(x, 400 + (i % 3) * 10, 0.6 + (i % 3) * 0.08, '#2c8a4c', '#49ab66')).join('');
+  const bunting = (x1: number, y1: number, x2: number, y2: number) => {
+    let f = `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + 50} ${x2} ${y2}" stroke="#6b4a2a" stroke-width="3" fill="none"/>`;
+    const cols = ['#ef476f', '#ffbf1f', '#2ec4b6', '#7b5cff'];
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9;
+      const x = x1 + (x2 - x1) * t;
+      const y = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * 50;
+      f += `<path d="M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 22}Z" fill="${cols[i % 4]}"/>`;
+    }
+    return f;
+  };
+  // árvore das sílabas (esquerda)
+  const bigTree = `<g transform="translate(240 620)"><ellipse cx="0" cy="4" rx="170" ry="24" fill="#1b2a41" opacity=".2"/>
+    <path d="M-60 0 Q-44 -90 -44 -200 Q-44 -300 -70 -360 L70 -360 Q44 -300 44 -200 Q44 -90 66 0Q0 16 -60 0Z" fill="#8a5a2b"/>
+    <path d="M-60 0 Q-44 -90 -44 -200 Q-44 -300 -70 -360 L-52 -360 Q-30 -300 -30 -200 Q-30 -90 -46 0Z" fill="#6f4520"/>
+    <path d="M18 -10 Q34 -110 26 -330" stroke="#b98350" stroke-width="9" fill="none" stroke-linecap="round" opacity=".55"/>
+    <path d="M-18 -4 Q-30 -40 -4 -64 Q22 -40 12 -4Z" fill="#3a2410"/>
+    <g fill="#2c8a4c"><circle cx="-130" cy="-380" r="84"/><circle cx="-30" cy="-440" r="100"/><circle cx="90" cy="-400" r="90"/><circle cx="170" cy="-340" r="62"/><circle cx="-190" cy="-320" r="60"/></g>
+    <g fill="#49ab66" opacity=".85"><circle cx="-120" cy="-410" r="44"/><circle cx="-20" cy="-474" r="50"/><circle cx="96" cy="-430" r="44"/></g>
+    ${plaque(-110, -330, -6, 'BA', 70)}${plaque(-10, -300, 4, 'NA', 70)}${plaque(98, -320, -5, 'NA', 70)}${plaque(160, -250, 7, 'LA', 64)}</g>`;
+  // fogueira (centro-direita): troncos apagados
+  const logs = `<g transform="translate(800 628)"><ellipse cx="0" cy="12" rx="120" ry="22" fill="#1b2a41" opacity=".18"/>
+    <g fill="#9a9aa6"><ellipse cx="-46" cy="4" rx="14" ry="9"/><ellipse cx="-20" cy="14" rx="14" ry="9"/><ellipse cx="14" cy="14" rx="14" ry="9"/><ellipse cx="44" cy="4" rx="14" ry="9"/><ellipse cx="0" cy="-4" rx="14" ry="9"/></g>
+    <rect x="-36" y="-10" width="72" height="12" rx="6" fill="#5a3a1f" transform="rotate(-18)"/><rect x="-36" y="-10" width="72" height="12" rx="6" fill="#6b4a2a" transform="rotate(16)"/>
+    <g><rect x="-118" y="-6" width="58" height="22" rx="10" fill="#9a6a3d"/><ellipse cx="-118" cy="5" rx="6" ry="11" fill="#c89358"/>
+       <rect x="62" y="-4" width="58" height="22" rx="10" fill="#9a6a3d"/><ellipse cx="120" cy="7" rx="6" ry="11" fill="#c89358"/></g></g>`;
+  // placas com erros (direita)
+  const signs = `<g transform="translate(1050 640)"><ellipse cx="0" cy="4" rx="110" ry="14" fill="#1b2a41" opacity=".18"/>
+    ${plaque(-60, -120, -4, 'CHUBA', 106)}${plaque(46, -88, 5, 'JIRAFA', 106)}${plaque(-6, -40, -2, 'XEIRO', 100)}</g>`;
+  const path = `<path d="M640 735 C640 690 560 670 520 650 C430 620 360 640 330 625" stroke="#f4e2b0" stroke-width="46" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M640 735 C660 690 720 670 800 660 C900 650 980 640 1010 600" stroke="#f4e2b0" stroke-width="46" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  return svg(`
+  <defs>${SUN_DEF}
+    <linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fbf9f"/><stop offset=".55" stop-color="#b8ecc4"/><stop offset="1" stop-color="#f3ffd2"/></linearGradient>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7acb62"/><stop offset="1" stop-color="#2f8a46"/></linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#fsky)"/>${rays}
+  ${cloud(1020, 70, 0.8, 0.7)}
+  ${ridge(340, 26, 0.006, 2, '#8dd3a0')}${ridge(380, 20, 0.008, 4, '#62b97d')}
+  ${back}
+  ${ridge(420, 10, 0.01, 6, 'url(#fg)')}
+  ${path}
+  ${grass(r, 110, 430, 715, '#2f8a43', '#6fcf6b')}
+  ${bigTree}${logs}${signs}
+  ${leafyTree(560, 470, 0.5)}${leafyTree(1190, 520, 0.7, '#2a8049', '#47a863')}${leafyTree(780, 470, 0.45, '#3a9a58', '#5cc078')}
+  ${bunting(430, 60, 1000, 40)}
+  ${mushroom(60, 690, 0.9)}${mushroom(470, 700, 0.6)}${mushroom(1230, 700, 0.8)}${mushroom(640, 700, 0.5)}
+  ${flowers(r, 26, 600, 712)}
+  `);
+}
+
+export function bookSprite(): string {
+  return svg(`<ellipse cx="45" cy="76" rx="30" ry="6" fill="#1b2a41" opacity=".2"/><circle cx="45" cy="40" r="38" fill="#fff3b0" opacity=".45"/>
+    <path d="M6 22 Q26 14 45 24 Q64 14 84 22 V62 Q64 54 45 64 Q26 54 6 62Z" fill="#7b5cff"/><path d="M12 26 Q28 20 45 28 Q62 20 78 26 V58 Q62 52 45 60 Q28 52 12 58Z" fill="#fff9e8"/>
+    <path d="M45 28 V60" stroke="#c9bfa8" stroke-width="2"/><path d="M18 34 H38M18 42 H38M18 50 H34M52 34 H72M52 42 H72M52 50 H68" stroke="#b8aa86" stroke-width="2.5" stroke-linecap="round"/>`, 90, 84);
+}
+
+export function campfireSprite(): string {
+  return svg(`<ellipse cx="40" cy="92" rx="34" ry="7" fill="#1b2a41" opacity=".25"/>
+    <path d="M40 4 Q62 30 58 54 Q54 78 40 84 Q26 78 22 54 Q18 34 32 22 Q34 36 40 40 Q46 28 40 4Z" fill="#ff8f1f"/>
+    <path d="M40 30 Q54 48 50 64 Q46 78 40 80 Q32 76 30 62 Q30 50 40 30Z" fill="#ffd23f"/><path d="M40 52 Q46 62 44 72 Q40 78 36 72 Q34 62 40 52Z" fill="#fff6c4"/>
+    <rect x="8" y="76" width="64" height="12" rx="6" fill="#6b4a2a" transform="rotate(-8 40 82)"/><rect x="8" y="76" width="64" height="12" rx="6" fill="#8a5a2b" transform="rotate(8 40 82)"/>`, 80, 100);
+}
+
+export function lupaSprite(): string {
+  return svg(`<ellipse cx="42" cy="76" rx="26" ry="6" fill="#1b2a41" opacity=".2"/><circle cx="44" cy="30" r="40" fill="#fff3b0" opacity=".4"/>
+    <rect x="46" y="44" width="12" height="34" rx="6" fill="#8a5a2b" transform="rotate(-38 52 60)"/><circle cx="36" cy="30" r="24" fill="#d8f4ff" stroke="#ffbf1f" stroke-width="8"/>
+    <path d="M24 24 Q28 16 38 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>`, 84, 84);
 }
