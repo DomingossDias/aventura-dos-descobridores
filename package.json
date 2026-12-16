@@ -1,0 +1,27 @@
+{
+  "name": "aventura-dos-descobridores",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Jogo educativo para criancas dos 6 aos 12 anos",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/baloo-2": "^5.3.1",
+    "phaser": "^3.80.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "typescript": "5.6",
+    "vite": "5.4",
+    "vitest": "^2.1.9"
+  }
+}

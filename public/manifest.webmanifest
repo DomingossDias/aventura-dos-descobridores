@@ -1,0 +1,17 @@
+{
+  "name": "Aventura dos Descobridores",
+  "short_name": "Descobridores",
+  "description": "Jogo educativo de exploração para crianças dos 6 aos 12 anos.",
+  "lang": "pt",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2fa6d8",
+  "theme_color": "#2fa6d8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

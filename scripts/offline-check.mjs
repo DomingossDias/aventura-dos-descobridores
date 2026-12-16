@@ -1,0 +1,13 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext();
+const p = await ctx.newPage();
+await p.goto(process.argv[2] ?? 'http://localhost:4173/');
+await p.waitForSelector('.title-screen');
+await p.evaluate(() => navigator.serviceWorker.ready);
+await p.waitForTimeout(2500);
+await ctx.setOffline(true);
+await p.reload();
+await p.waitForSelector('.title-screen', { timeout: 10000 });
+console.log('OFFLINE OK:', await p.locator('.title-screen .btn').first().innerText());
+await b.close();
