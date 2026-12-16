@@ -60,9 +60,17 @@ export abstract class ExploreScene extends Phaser.Scene {
     this.avatar.add([shadow, this.body]);
     this.avatar.setDepth(p.y);
     this.idleBob();
-    this.nearHint = this.add.text(0, 0, 'Prime Enter', {
-      fontFamily: '"Nunito Variable", sans-serif', fontSize: '20px', fontStyle: '800', color: '#1b2a41', backgroundColor: '#ffffffdd', padding: { x: 10, y: 4 },
+    // Em ecrãs de toque não há Enter: a dica é um botão que se toca (e também se clica com o rato).
+    const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.nearHint = this.add.text(0, 0, touch ? 'Toca aqui para entrar' : 'Prime Enter ou clica aqui', {
+      fontFamily: '"Nunito Variable", sans-serif', fontSize: touch ? '40px' : '22px', fontStyle: '800', color: '#1b2a41', backgroundColor: '#ffd24df2',
+      padding: touch ? { x: 22, y: 12 } : { x: 12, y: 6 },
     }).setOrigin(0.5, 1).setVisible(false);
+    this.nearHint.setInteractive({ useHandCursor: true });
+    this.nearHint.on('pointerdown', () => {
+      audio.unlock();
+      this.activateNearest();
+    });
 
     this.input.on('pointerdown', (ptr: Phaser.Input.Pointer, over: unknown[]) => {
       audio.unlock();
