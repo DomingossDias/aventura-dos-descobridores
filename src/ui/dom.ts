@@ -110,3 +110,8 @@ export function modal(title: string, body: HTMLElement, onClose?: () => void): (
 export function coverSVG(svg: string, cls = ''): HTMLElement {
   return fromHTML(svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMax slice" '), cls);
 }
+
+/** O mundo (Phaser) só deve ouvir o teclado quando não há nada por cima: diálogo, painel, missão, ecrã inicial… */
+export function worldHasFocus(): boolean {
+  return !document.querySelector('.dlg-overlay, .modal-overlay, .mission-screen, .result-screen, .creator, .title-screen, .loading');
+}

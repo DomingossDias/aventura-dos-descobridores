@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { audio } from '../audio/audio';
+import { worldHasFocus } from '../ui/dom';
 import type { WorldApi } from './game';
 
 export interface Spot {
@@ -172,6 +173,7 @@ export abstract class ExploreScene extends Phaser.Scene {
   }
 
   private activateNearest() {
+    if (!worldHasFocus()) return;
     const near = this.nearest();
     if (near) this.trigger(near);
   }
@@ -206,7 +208,17 @@ export abstract class ExploreScene extends Phaser.Scene {
   }
 
   update() {
-    if (!this.keys) return;
+    // sem diálogo/painel/missão por cima: só então o teclado pertence ao mundo (e não bloqueia Enter/Espaço dos botões)
+    const free = worldHasFocus();
+    const kb = this.game.input.keyboard;
+    if (kb && kb.enabled !== free) kb.enabled = free;
+    if (!this.keys || !free) {
+      if (this.kbMoving) {
+        this.kbMoving = false;
+        this.idleBob();
+      }
+      return;
+    }
     const k = this.keys;
     const dx = (k.RIGHT.isDown || k.D.isDown ? 1 : 0) - (k.LEFT.isDown || k.A.isDown ? 1 : 0);
     const dy = (k.DOWN.isDown || k.S.isDown ? 1 : 0) - (k.UP.isDown || k.W.isDown ? 1 : 0);
