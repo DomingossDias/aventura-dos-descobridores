@@ -31,7 +31,7 @@ async function skipDialogue(page: Page) {
 }
 async function openFromList(page: Page, name: RegExp) {
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name }).click();
+  await page.locator('.travel-btn', { hasText: name }).click();
 }
 async function openMission(page: Page, name: RegExp) {
   await openFromList(page, name);

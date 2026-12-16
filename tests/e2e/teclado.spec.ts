@@ -14,11 +14,11 @@ test('o teclado não reabre a missão por baixo (Enter, Espaço, Ctrl+C, setas)'
   await page.locator('.title-screen .btn').first().click();
   await page.waitForSelector('.hud-top');
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /Reino dos Números/ }).click();
+  await page.locator('.travel-btn', { hasText: /Reino dos Números/ }).click();
   await page.waitForSelector('.hud-title:has-text("Reino dos Números")');
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Ir para um local' }).click();
-  await page.getByRole('button', { name: /A Ponte/ }).click();
+  await page.locator('.travel-btn', { hasText: /A Ponte/ }).click();
   await page.waitForSelector('.dlg-card', { timeout: 25000 });
   // avança o diálogo só com o teclado
   for (let i = 0; i < 10 && (await page.locator('.dlg-card').count()); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(450); }
