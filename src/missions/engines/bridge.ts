@@ -3,6 +3,9 @@ import { genBridgeRound } from '../generators';
 import { BridgeRound } from '../types';
 import { button, fromHTML, h, sleep } from '../../ui/dom';
 import { ENCOURAGE, Engine, PRAISE, stepper } from './common';
+import { store } from '../../core/store';
+import { shuffle } from '../../core/rng';
+import { Shell } from '../shell';
 import { ITEM_ICONS } from '../../art/icons';
 import { pick } from '../../core/rng';
 
@@ -63,11 +66,130 @@ function plankRect(layer: Element, i: number, plank: number, unit: number, nails
   return g;
 }
 
+
+/** Pranchas numeradas, para a criança poder contá-las no rio. */
+function badge(layer: Element, i: number, plank: number, unit: number) {
+  const x = GAP_X + i * plank * unit + (plank * unit) / 2;
+  const g = s('g', { class: 'plank-badge' }, layer);
+  s('circle', { cx: x, cy: DECK_Y + 11, r: 15, fill: '#fff', opacity: 0.95 }, g);
+  const t = s('text', { x, y: DECK_Y + 18, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#1b2a41' }, g);
+  t.textContent = String(i + 1);
+}
+
+/**
+ * Modo prático (crianças pequenas): põe as pranchas uma a uma até cobrir o rio,
+ * conta-as e só depois responde «quantas usaste?». Sem divisões abstratas.
+ * Devolve o número de erros da ronda.
+ */
+async function playHandsOn(round: BridgeRound, layer: SVGElement, unit: number, sceneWrap: HTMLElement, shell: Shell): Promise<number> {
+  const k = round.planks;
+  const word = round.plank === 1 ? 'metro' : 'metros';
+  const prompt = h('p', { class: 'prompt' }, `Cobre o rio com pranchas. Cada prancha tapa ${round.plank} ${word}.`);
+  const count = h('output', { class: 'plank-count', 'aria-live': 'polite' }, '0');
+  const countBox = h('div', { class: 'plank-count-box' }, h('div', { class: 'cart' }, fromHTML(ITEM_ICONS.prancha, 'cart-ico')), count, h('span', {}, 'pranchas'));
+  const skip = Array.from({ length: Math.min(k, 5) }, (_, i) => round.plank * (i + 1)).join(', ');
+  const hintText = round.plank === 1 ? 'Põe uma prancha de cada vez e conta-as: 1, 2, 3…' : `Cada prancha tapa ${round.plank}. Podes contar de ${round.plank} em ${round.plank}: ${skip}…`;
+  let placed = 0;
+  let locked = false;
+  let mistakes = 0;
+  const groups: SVGElement[] = [];
+
+  const paintCount = () => {
+    count.textContent = String(placed);
+  };
+  let finishAsk: () => void = () => {};
+  const asked = new Promise<void>((res) => (finishAsk = res));
+
+  const ask = () => {
+    locked = true;
+    const q = h('p', { class: 'prompt' }, 'O rio está coberto! Quantas pranchas usaste?');
+    const opts = new Set<number>([k]);
+    for (const d of [1, -1, 2]) if (opts.size < 3 && k + d > 0) opts.add(k + d);
+    const row = h('div', { class: 'choice-row' });
+    const btns: HTMLButtonElement[] = [];
+    for (const n of shuffle(shell.rng, [...opts])) {
+      const b = h('button', { class: 'choice', type: 'button', 'data-opt': String(n) }, String(n));
+      b.addEventListener('click', async () => {
+        audio.unlock();
+        if (n === k) {
+          btns.forEach((x) => (x.disabled = true));
+          b.classList.add('right');
+          audio.play('ok');
+          sceneWrap.classList.add('bridge-done');
+          shell.say(`${pick(shell.rng, PRAISE)} ${k} pranchas tapam ${round.length} metros.`, 'good');
+          await sleep(1300);
+          finishAsk();
+        } else {
+          mistakes++;
+          audio.play('soft');
+          b.disabled = true;
+          b.classList.add('wrong');
+          shell.say(`${ENCOURAGE[mistakes % 3]} Conta os números que estão nas pranchas.`, 'soft');
+          if (mistakes >= 2) {
+            shell.say(hintText, 'hint');
+            btns.find((x) => x.dataset.opt === String(k))?.classList.add('glow');
+          }
+        }
+      });
+      btns.push(b);
+      row.append(b);
+    }
+    prompt.replaceWith(q);
+    controls.replaceWith(row);
+    prompt2 = q;
+    controls2 = row;
+  };
+
+  const add = () => {
+    if (locked) return;
+    if (placed >= k) return;
+    audio.unlock();
+    const g = plankRect(layer, placed, round.plank, unit, 0);
+    groups.push(g);
+    badge(layer, placed, round.plank, unit);
+    audio.play('build');
+    placed++;
+    paintCount();
+    if (placed === k) {
+      shell.say(`${placed} pranchas! Cobriste ${round.length} metros.`, 'good');
+      setTimeout(ask, 700);
+    } else shell.say(`${placed} ${placed === 1 ? 'prancha tapa' : 'pranchas tapam'} ${placed * round.plank} metros. Continua!`, 'info');
+  };
+  const undo = () => {
+    if (locked || placed === 0) return;
+    audio.play('pop');
+    groups.pop()?.remove();
+    layer.querySelectorAll('.plank-badge')[placed - 1]?.remove();
+    placed--;
+    paintCount();
+  };
+
+  const addBtn = button('Pôr uma prancha', add, 'btn btn-primary btn-big', 'plus');
+  const undoBtn = button('Tirar', undo, 'btn btn-ghost', 'minus');
+  const controls = h('div', { class: 'controls' }, countBox, addBtn, undoBtn, shell.hintButton(() => hintText));
+  let prompt2: HTMLElement = prompt;
+  let controls2: HTMLElement = controls;
+  sceneWrap.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    add();
+  });
+  shell.stage.append(prompt, controls);
+  shell.say('Toca em «Pôr uma prancha» para tapar o rio. Cada prancha tem um número para ajudar a contar!', 'info');
+  await asked;
+  prompt2.remove();
+  controls2.remove();
+  return mistakes;
+}
+
 export const bridgeEngine: Engine = async ({ def, shell, level, record }) => {
   let mistakes = 0;
   for (let r = 0; r < def.rounds; r++) {
     shell.setProgress(r, def.rounds);
-    const round = genBridgeRound(level(), shell.rng);
+    const age = store.data.profile?.age ?? 'A';
+    // 6–8 anos: nunca passa da fase prática (sem divisões abstratas nem pregos)
+    const lv = age === 'A' ? Math.min(level(), 3) : level();
+    const handsOn = age === 'A' ? lv <= 3 : lv <= 2;
+    const round = genBridgeRound(lv, shell.rng);
     shell.stage.replaceChildren();
     const { root, layer, unit } = buildRiver(round);
     const sceneWrap = h('div', { class: 'bridge-scene' });
@@ -75,7 +197,11 @@ export const bridgeEngine: Engine = async ({ def, shell, level, record }) => {
     shell.stage.append(sceneWrap);
     let roundMistakes = 0;
 
-    for (let si = 0; si < round.steps.length; si++) {
+    if (handsOn) {
+      const m = await playHandsOn(round, layer as SVGElement, unit, sceneWrap, shell);
+      mistakes += m;
+      roundMistakes = m;
+    } else for (let si = 0; si < round.steps.length; si++) {
       const step = round.steps[si];
       const isPlanks = si === 0;
       const prompt = h('p', { class: 'prompt' }, step.ask);

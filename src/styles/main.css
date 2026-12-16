@@ -342,3 +342,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .story-n { width: 30px; height: 30px; font-size: 1rem; }
   .choice { min-width: 130px; min-height: 64px; font-size: 1.25rem; }
 }
+
+/* ponte: modo prático */
+.plank-count-box { display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.95); padding: 0.3rem 1rem 0.3rem 0.7rem; border-radius: 999px; box-shadow: 0 4px 0 rgba(27, 42, 65, 0.15); font-weight: 800; }
+.plank-count { font-family: var(--font-title); font-size: 2.4rem; line-height: 1; min-width: 1.2em; text-align: center; }
+.plank-badge { pointer-events: none; }
+.bridge-scene { cursor: pointer; }

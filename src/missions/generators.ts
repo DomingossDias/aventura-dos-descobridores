@@ -12,8 +12,8 @@ export function genBridgeRound(levelIn: number, rng: Rng): BridgeRound {
   let k = 4;
   let nailsPer = 0;
   switch (level) {
-    case 1: plank = 1; k = randInt(rng, 3, 6); break;
-    case 2: plank = 2; k = randInt(rng, 2, 6); break;
+    case 1: plank = 1; k = randInt(rng, 2, 5); break;
+    case 2: plank = 2; k = randInt(rng, 2, 5); break;
     case 3: plank = pick(rng, [3, 4]); k = randInt(rng, 3, 6); break;
     case 4: plank = pick(rng, [2, 3, 4, 5]); k = randInt(rng, 4, 8); nailsPer = randInt(rng, 2, 4); break;
     default: plank = randInt(rng, 4, 8); k = randInt(rng, 5, 9); nailsPer = randInt(rng, 3, 6); break;
