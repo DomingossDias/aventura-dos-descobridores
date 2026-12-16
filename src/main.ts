@@ -26,6 +26,8 @@ const TUKA = { name: 'Tuka', portrait: tukaSVG() };
 function showGame(on: boolean) {
   gameEl().classList.toggle('hidden', !on);
   if (mod) mod.setGameRunning(game, on);
+  // com a missão aberta o mundo não pode ouvir Enter/Espaço (reabria o local onde o avatar está parado)
+  if (game?.input.keyboard) game.input.keyboard.enabled = on;
   // com o contentor escondido o canvas perde o tamanho: recalcular ao voltar a mostrar
   if (on && game) requestAnimationFrame(() => game?.scale.refresh());
 }
