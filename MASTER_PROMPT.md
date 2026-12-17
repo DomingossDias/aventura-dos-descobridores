@@ -446,3 +446,4 @@ Entregar uma primeira versão real, jogável, educativa, visualmente atrativa e 
 Quero um produto que uma criança possa abrir num navegador, escolher uma personagem, entrar num mundo de aventuras, resolver problemas, aprender, construir e guardar o seu progresso.
 
 **Não quero apenas a ideia de um jogo. Quero o jogo construído, testado e disponível para jogar.**
+> **Nota (v0.4):** a direção atual do produto (jogo educativo por faixas etárias 4–5/6–8/9–12, mobile com joystick, aprendizagem integrada na aventura) está em `MASTER_PROMPT_EVOLUTION.md`; onde houver conflito, prevalece esse ficheiro. Instruções práticas: `AGENTS.md`.
