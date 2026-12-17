@@ -11,7 +11,7 @@ function seed(ids: string[], visited: string[]) {
   return {
     v: 1,
     profile: { name: 'Sol', age: 'A', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
-    missions: done(ids), inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros', 'palavras', ...visited],
+    missions: done(ids), inventory: [], medals: [], skills: {}, stats: {}, visited: ['aviso-arena', 'intro', 'numeros', 'palavras', ...visited],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null },
   };
 }

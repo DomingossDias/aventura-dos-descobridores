@@ -6,7 +6,7 @@ test('A Ponte para 6–8 anos: põe as pranchas uma a uma e conta (sem divisões
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.addInitScript(() => localStorage.setItem('aventura-descobridores:save', JSON.stringify({
     v: 1, profile: { name: 'Sol', age: 'A', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
-    missions: {}, inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros'],
+    missions: {}, inventory: [], medals: [], skills: {}, stats: {}, visited: ['aviso-arena', 'intro', 'numeros'],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })));
   await page.goto('./');
   await page.locator('.title-screen .btn').first().click();

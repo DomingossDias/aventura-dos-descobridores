@@ -8,7 +8,7 @@ const AVATAR = { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 };
 function seed(age: 'A' | 'B' | 'C') {
   return {
     v: 2, profile: { name: 'Sol', age, avatar: AVATAR }, missions: {}, inventory: [], medals: [], skills: {}, stats: {},
-    visited: ['intro', 'aviso-jardim'], settings: { music: false, sfx: false, narration: false, bigText: false, pin: null },
+    visited: ['aviso-arena', 'intro', 'aviso-jardim'], settings: { music: false, sfx: false, narration: false, bigText: false, pin: null },
   };
 }
 async function enter(page: Page, age: 'A' | 'B' | 'C' = 'A') {

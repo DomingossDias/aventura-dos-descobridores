@@ -7,7 +7,7 @@ test('no telemóvel entra-se numa missão tocando na dica (sem Enter)', async ({
   await page.addInitScript(() => localStorage.setItem('aventura-descobridores:save', JSON.stringify({
     v: 1, profile: { name: 'Sol', age: 'B', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
     missions: { 'numeros-ponte': { done: true, stars: 3, attempts: 1 }, 'numeros-tambores': { done: true, stars: 3, attempts: 1 } },
-    inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros', 'aviso-palavras'],
+    inventory: [], medals: [], skills: {}, stats: {}, visited: ['aviso-arena', 'intro', 'numeros', 'aviso-palavras'],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })));
   await page.goto('./');
   await page.locator('.title-screen .btn').first().click();

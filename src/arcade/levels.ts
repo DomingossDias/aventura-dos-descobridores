@@ -5,11 +5,12 @@ import { pick, randInt, Rng, shuffle } from '../core/rng';
  * Arena dos Desafios: jogos de ação com níveis. Este ficheiro é lógica pura (sem DOM) para se poder testar.
  * Três modos: zumbis de números, corrida dos números e safari de recolha.
  */
-export type ArenaMode = 'zumbis' | 'corrida' | 'cacador';
+export type ArenaMode = 'zumbis' | 'corrida' | 'bichos' | 'cacador';
 export const MAX_LEVEL = 30;
 
 export const MODES: { id: ArenaMode; name: string; blurb: string; icon: string }[] = [
   { id: 'zumbis', name: 'Zumbis de Números', blurb: 'Toca nos zumbis certos antes que cheguem a ti!', icon: '🧟' },
+  { id: 'bichos', name: 'Caça aos Bichos', blurb: 'Dispara contra os bichos certos e derrota o Rei dos Bichos!', icon: '🎯' },
   { id: 'corrida', name: 'Corrida dos Números', blurb: 'Corre, muda de pista e desvia-te dos números!', icon: '🏃' },
   { id: 'cacador', name: 'Safari de Descobertas', blurb: 'Encontra todos os animais, planetas e formas!', icon: '📷' },
 ];
@@ -54,7 +55,7 @@ const PRIMES = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47])
 
 /** Escalão de dificuldade: os mais pequenos ficam nos números fáceis, os mais velhos sobem mais depressa. */
 export function tierOf(age: AgeGroup, level: number): number {
-  const d = level + (age === 'A' ? 0 : age === 'B' ? 3 : 6);
+  const d = level + (age === 'A' ? 0 : age === 'B' ? 3 : age === 'C' ? 6 : 9);
   return Math.min(d, age === 'A' ? 7 : age === 'B' ? 16 : 99);
 }
 
@@ -87,8 +88,24 @@ function exprRule(kind: 'sum' | 'prod', target: number): NumRule {
   };
 }
 
+/** Equações simples (13–17 anos): o zumbi traz «3x=18» e a regra pede x = 6. */
+function solveRule(k: number): NumRule {
+  return {
+    kind: 'prod', k, phrase: `equações com x = ${k}`, art: 'as', badge: `x=${k}`,
+    test: (v) => v === k,
+    make(rng, want) {
+      const a = randInt(rng, 2, 6);
+      let x = k;
+      if (!want) while (x === k) x = Math.max(1, k + randInt(rng, -3, 3));
+      const b = rng() < 0.5 ? 0 : randInt(rng, 1, 9);
+      return { label: b ? `${a}x+${b}=${a * x + b}` : `${a}x=${a * x}`, value: x };
+    },
+  };
+}
+
 export function numberRule(age: AgeGroup, level: number, rng: Rng): NumRule {
   const d = tierOf(age, level);
+  if (age === 'D' && d >= 13 && rng() < 0.5) return solveRule(randInt(rng, 3, 12));
   if (d <= 3) { const k = randInt(rng, 1, d <= 2 ? 5 : 9); return simple('equal', k, `número ${k}`, 'o', String(k), 1, 9, (v) => v === k); }
   if (d <= 5) return rng() < 0.5 ? simple('even', 2, 'números pares', 'os', 'PAR', 1, 20, (v) => v % 2 === 0) : simple('odd', 1, 'números ímpares', 'os', 'ÍMPAR', 1, 20, (v) => v % 2 === 1);
   if (d <= 7) { const k = randInt(rng, 5, 10); return simple('gt', k, `números maiores que ${k}`, 'os', `> ${k}`, 1, 20, (v) => v > k); }
@@ -175,17 +192,25 @@ export interface LevelSpec {
   title: string;
   /** a instrução, dita e escrita */
   instruction: string;
+  /** chefe final (caça aos bichos, níveis especiais) */
+  boss?: { hp: number; emoji: string; name: string };
+  /** escudo que aguenta o primeiro erro (recompensa de patente) */
+  shield: boolean;
+  /** (caça aos bichos) os bichos trazem números, ou são animais/objetos de uma categoria */
+  bugKind?: 'numbers' | 'category';
 }
+
+export interface Perks { lives: number; shield: boolean }
 
 const youngFactor = (age: AgeGroup) => (age === 'A' ? 0.7 : 1);
 
-export function buildLevel(mode: ArenaMode, level: number, age: AgeGroup, rng: Rng): LevelSpec {
+export function buildLevel(mode: ArenaMode, level: number, age: AgeGroup, rng: Rng, perks: Perks = { lives: 0, shield: false }): LevelSpec {
   const theme = themeFor(level);
   const special = isSpecial(level);
   const bonus = special ? 1.5 : 1;
-  const lives = age === 'A' ? 5 : level >= 15 ? 3 : 4;
+  const lives = (age === 'A' ? 5 : level >= 15 ? 3 : 4) + perks.lives;
   const yf = youngFactor(age);
-  const base = { mode, level, age, theme, special, lives, polarity: 'collect' as const, distractors: 0 };
+  const base = { mode, level, age, theme, special, lives, polarity: 'collect' as const, distractors: 0, shield: perks.shield };
   const title = `Nível ${level}${special ? ' · Desafio especial' : ''}`;
 
   if (mode === 'zumbis') {
@@ -203,6 +228,17 @@ export function buildLevel(mode: ArenaMode, level: number, age: AgeGroup, rng: R
     return {
       ...base, title, numRule, polarity, goal, speed: (130 + level * 8) * yf, spawnEvery: 1, rows: 3,
       instruction: polarity === 'avoid' ? `Corre e evita ${numRule.art} ${numRule.phrase}!` : `Corre e apanha só ${numRule.art} ${numRule.phrase}!`,
+    };
+  }
+  if (mode === 'bichos') {
+    const byNumbers = level % 2 === 1;
+    const numRule = byNumbers ? numberRule(age, level + 1, rng) : undefined;
+    const category = byNumbers ? undefined : categoryFor(age, level, rng);
+    const goal = Math.round((age === 'A' ? 4 + Math.ceil(level / 2) : 6 + level) * (special ? 1.2 : 1));
+    const instruction = numRule ? `Elimina só os bichos com ${numRule.phrase}!` : category!.id === 'selvagens' || category!.id === 'quinta' ? `Adormece com dardos só os ${category!.phrase}!` : `Acerta só ${category!.art} ${category!.phrase}!`;
+    return {
+      ...base, title, numRule, category, bugKind: byNumbers ? 'numbers' : 'category', goal, speed: (42 + level * 3) * yf, spawnEvery: Math.max(0.8, 2.1 - level * 0.04) / yf, rows: 0, instruction,
+      boss: special ? { hp: 3 + Math.floor(level / 5), emoji: BOSS_EMOJI[theme.id] ?? '👾', name: 'Rei dos Bichos' } : undefined,
     };
   }
   const category = categoryFor(age, level, rng);
@@ -230,3 +266,50 @@ export function safariItems(spec: LevelSpec, rng: Rng): { glyph: GlyphSpec; targ
 export const starsForLives = (lost: number) => (lost === 0 ? 3 : lost === 1 ? 2 : 1);
 /** O nível n só abre depois de vencer o n-1. */
 export const unlockedLevel = (best: number) => Math.min(MAX_LEVEL, best + 1);
+
+const BOSS_EMOJI: Record<string, string> = { savana: '🦂', floresta: '🕷️', praia: '🦀', deserto: '🐍', cidade: '🤖', gelo: '🦣', espaco: '👾' };
+export const PEST_EMOJI = ['🐛', '🦟', '🕷️', '🪲', '🐜', '🦂', '🐝', '🐌'];
+
+/* ------------------------------ perguntas do chefe ------------------------------ */
+export interface Question { text: string; options: string[]; answer: number }
+function withOptions(rng: Rng, text: string, answer: number, near: number[]): Question {
+  const wrong = [...new Set(near.filter((n) => n !== answer && n >= 0))].slice(0, 2);
+  for (let k = 1; wrong.length < 2; k++) if (answer + k !== answer && !wrong.includes(answer + k)) wrong.push(answer + k);
+  const opts = shuffle(rng, [answer, ...wrong]);
+  return { text, options: opts.map(String), answer: opts.indexOf(answer) };
+}
+export function questionFor(age: AgeGroup, level: number, rng: Rng): Question {
+  if (age === 'A') {
+    const n = randInt(rng, 1, Math.min(9, 4 + Math.floor(level / 3)));
+    return withOptions(rng, `${'⭐'.repeat(n)}  =  ?`, n, [n - 1, n + 1, n + 2]);
+  }
+  if (age === 'B') {
+    const a = randInt(rng, 2, 8 + Math.floor(level / 2));
+    const b = randInt(rng, 1, 8 + Math.floor(level / 2));
+    if (rng() < 0.5) return withOptions(rng, `${a} + ${b} = ?`, a + b, [a + b - 1, a + b + 1, a + b + 10]);
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    return withOptions(rng, `${hi} − ${lo} = ?`, hi - lo, [hi - lo - 1, hi - lo + 1, hi - lo + 2]);
+  }
+  if (age === 'C') {
+    const a = randInt(rng, 2, 9), b = randInt(rng, 2, 9 + Math.floor(level / 5));
+    if (rng() < 0.7) return withOptions(rng, `${a} × ${b} = ?`, a * b, [a * b - a, a * b + b, a * b + 1]);
+    return withOptions(rng, `${a * b} ÷ ${a} = ?`, b, [b - 1, b + 1, b + 2]);
+  }
+  const kind = randInt(rng, 0, 3);
+  if (kind === 0) { const a = randInt(rng, 2, 6), x = randInt(rng, 2, 12), b = randInt(rng, 1, 9); return withOptions(rng, `${a}x + ${b} = ${a * x + b}   →   x = ?`, x, [x - 1, x + 1, x + 2]); }
+  if (kind === 1) { const p = pick(rng, [10, 20, 25, 50]), n = pick(rng, [40, 80, 120, 200]); const r = (p * n) / 100; return withOptions(rng, `${p}% de ${n} = ?`, r, [r + 5, r - 5, r * 2]); }
+  if (kind === 2) { const n = randInt(rng, 6, 15); return withOptions(rng, `${n}² = ?`, n * n, [n * n - n, n * n + n, n * 2]); }
+  const a = randInt(rng, 3, 9), b = randInt(rng, 2, 6); return withOptions(rng, `${a}² − ${b}² = ?`, a * a - b * b, [a * a - b, a * a + b * b, (a - b) * (a - b)]);
+}
+
+/* ------------------------------ evolução do herói ------------------------------ */
+export const RANKS = [
+  { name: 'Aprendiz', xp: 0, emoji: '🌱' }, { name: 'Explorador', xp: 25, emoji: '🧭' }, { name: 'Caçador', xp: 70, emoji: '🏹' },
+  { name: 'Guerreiro', xp: 140, emoji: '⚔️' }, { name: 'Campeão', xp: 240, emoji: '🏅' }, { name: 'Herói', xp: 380, emoji: '🦸' },
+  { name: 'Lenda', xp: 560, emoji: '👑' }, { name: 'Mestre dos Descobridores', xp: 800, emoji: '🌟' },
+];
+export const rankOf = (xp: number) => RANKS.reduce((r, k, i) => (xp >= k.xp ? i : r), 0);
+export const perksFor = (rank: number): Perks => ({ lives: (rank >= 2 ? 1 : 0) + (rank >= 4 ? 1 : 0), shield: rank >= 5 });
+export const PERK_TEXT: Record<number, string> = { 2: '+1 vida em todos os jogos', 4: 'mais +1 vida', 5: 'escudo que aguenta o primeiro erro' };
+/** XP ganho ao vencer um nível: um pouco sempre, mais por cada estrela nova e pelo primeiro triunfo. */
+export const xpForWin = (level: number, newStars: number, first: boolean) => 5 + 10 * newStars + (first ? 5 * level : 0);

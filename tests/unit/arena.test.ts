@@ -66,3 +66,54 @@ describe('níveis', () => {
     expect(parseSave(JSON.stringify(old)).arcade).toEqual({});
   });
 });
+
+import { perksFor, questionFor, rankOf, RANKS, xpForWin } from '../../src/arcade/levels';
+
+describe('13–17 anos, bichos, chefe e evolução', () => {
+  it('perfil D recebe equações e as regras continuam consistentes', () => {
+    const kinds = new Set<string>();
+    for (let lv = 1; lv <= 30; lv++) for (let i = 0; i < 6; i++) {
+      const rng = makeRng(lv * 13 + i);
+      const rule = numberRule('D', lv, rng);
+      kinds.add(rule.phrase.startsWith('equações') ? 'solve' : rule.kind);
+      for (let k = 0; k < 20; k++) {
+        const want = k % 2 === 0;
+        const v = rule.make(rng, want);
+        expect(rule.test(v.value), `${lv} ${rule.phrase} ${v.label}`).toBe(want);
+      }
+    }
+    expect(kinds.has('solve')).toBe(true);
+  });
+  it('caça aos bichos alterna números e categorias; chefe só nos níveis especiais', () => {
+    expect(buildLevel('bichos', 1, 'B', makeRng(1)).bugKind).toBe('numbers');
+    expect(buildLevel('bichos', 2, 'B', makeRng(1)).bugKind).toBe('category');
+    expect(buildLevel('bichos', 4, 'B', makeRng(1)).boss).toBeUndefined();
+    const b5 = buildLevel('bichos', 5, 'B', makeRng(1));
+    expect(b5.boss?.hp).toBeGreaterThanOrEqual(3);
+    expect(buildLevel('bichos', 30, 'D', makeRng(1)).boss!.hp).toBeGreaterThan(b5.boss!.hp);
+  });
+  it('perguntas do chefe: a resposta certa está sempre nas opções, sem repetidas', () => {
+    for (const age of ['A', 'B', 'C', 'D'] as const) for (let lv = 1; lv <= 30; lv++) for (let i = 0; i < 10; i++) {
+      const q = questionFor(age, lv, makeRng(lv * 100 + i));
+      expect(q.options).toHaveLength(3);
+      expect(new Set(q.options).size).toBe(3);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBeLessThan(3);
+    }
+    // contas verificáveis: B soma
+    const q = questionFor('B', 1, makeRng(5));
+    const m = /(\d+) ([+−]) (\d+)/.exec(q.text)!;
+    const r = m[2] === '+' ? +m[1] + +m[3] : +m[1] - +m[3];
+    expect(q.options[q.answer]).toBe(String(r));
+  });
+  it('evolução: patentes, vidas extra e escudo', () => {
+    expect(rankOf(0)).toBe(0);
+    expect(rankOf(RANKS[3].xp)).toBe(3);
+    expect(rankOf(99999)).toBe(RANKS.length - 1);
+    expect(perksFor(0)).toEqual({ lives: 0, shield: false });
+    expect(perksFor(4).lives).toBe(2);
+    expect(perksFor(5).shield).toBe(true);
+    expect(buildLevel('zumbis', 1, 'B', makeRng(1), perksFor(5)).lives).toBe(buildLevel('zumbis', 1, 'B', makeRng(1)).lives + 2);
+    expect(xpForWin(3, 3, true)).toBeGreaterThan(xpForWin(3, 0, false));
+  });
+});

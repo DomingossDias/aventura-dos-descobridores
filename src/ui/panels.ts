@@ -1,3 +1,4 @@
+import { AGE_LABEL } from '../core/adaptive';
 import { ITEM_ICONS } from '../art/icons';
 import { avatarSVG } from '../art/avatar';
 import { REGIONS } from '../missions/regions';
@@ -113,7 +114,7 @@ export function openParents(onChanged?: () => void) {
       return lab;
     };
     put(
-      p ? h('p', { class: 'pnote' }, `Descobridor: ${p.name} · Perfil ${p.age === 'A' ? '6 a 8 anos' : '9 a 12 anos'}`) : null,
+      p ? h('p', { class: 'pnote' }, `Descobridor: ${p.name} · Perfil ${AGE_LABEL[p.age]}`) : null,
       h('h3', {}, 'Regiões exploradas'), regions,
       h('h3', {}, 'Competências'), skills,
       h('h3', {}, 'Onde precisa de mais apoio'),
@@ -124,10 +125,7 @@ export function openParents(onChanged?: () => void) {
       toggle('Efeitos sonoros', () => st.sfx, (v) => (st.sfx = v)),
       toggle('Ler textos em voz alta (voz do dispositivo)', () => st.narration, (v) => (st.narration = v)),
       toggle('Letras maiores', () => st.bigText, (v) => (st.bigText = v)),
-      p ? button(p.age === 'A' ? 'Mudar para o perfil 9 a 12 anos' : 'Mudar para o perfil 6 a 8 anos', () => {
-        store.setAge(p.age === 'A' ? 'B' : 'A');
-        panel();
-      }, 'btn btn-ghost') : null,
+      p ? h('div', { class: 'age-switch' }, ...(['A', 'B', 'C', 'D'] as const).map((a) => button(AGE_LABEL[a], () => { store.setAge(a); panel(); }, `btn ${p.age === a ? 'btn-primary' : 'btn-ghost'} small`))) : null,
       button('Apagar todo o progresso', () => {
         if (window.confirm('Isto apaga o descobridor, as missões e as medalhas deste dispositivo. Não dá para desfazer. Continuar?')) {
           store.reset();

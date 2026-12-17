@@ -95,11 +95,18 @@ let lastRegion: string | null = null;
 /** A Arena dos Desafios: jogos de ação com níveis. Ao sair volta ao sítio onde estava. */
 function enterArena() {
   showGame(false);
-  showArenaMenu(() => (lastRegion ? void enterRegion(lastRegion) : void enterWorld()));
+  const back = lastRegion ?? (store.data.profile?.age === 'A' ? 'jardim' : null);
+  showArenaMenu(() => (back ? void enterRegion(back) : void enterWorld()));
 }
 
 function currentExplore() {
   return game;
+}
+
+async function announceArena() {
+  if (store.data.visited.includes('aviso-arena')) return;
+  store.visit('aviso-arena');
+  await dialogue(TUKA, ['Novidade! Há jogos de ação à tua espera: zumbis de números, corridas e safari!', 'Toca no botão vermelho «Jogos de ação», cá em baixo, e escolhe um nível.']);
 }
 
 async function enterWorld() {
@@ -133,6 +140,7 @@ async function enterWorld() {
     store.visit('aviso-decisoes');
     await dialogue(TUKA, ['A última região está aberta: a Cidade das Decisões!', 'Lá vais aprender a gerir moedas e a resolver conflitos. Toca na cidade, no canto de baixo à direita!']);
   }
+  await announceArena();
 }
 
 async function enterRegion(id: string) {
@@ -157,11 +165,12 @@ async function enterRegion(id: string) {
       'Vai ter com os amigos do jardim. Cada um precisa da tua ajuda!',
     ]);
   }
+  await announceArena();
 }
 
 function toTitle() {
   showGame(false);
-  showTitle({ play: start, newGame: () => { store.reset(); applySettings(); toTitle(); } });
+  showTitle({ play: start, arena: () => { lastRegion = null; enterArena(); }, newGame: () => { store.reset(); applySettings(); toTitle(); } });
 }
 
 function start() {

@@ -30,6 +30,8 @@ export interface SaveData {
   visited: string[];
   /** Arena dos Desafios: nível mais alto vencido e estrelas por nível, por modo */
   arcade: Record<string, { best: number; stars: Record<string, number> }>;
+  /** experiência do herói na Arena (define a patente e as recompensas) */
+  heroXp: number;
   settings: { music: boolean; sfx: boolean; narration: boolean; bigText: boolean; pin: string | null };
 }
 
@@ -46,6 +48,7 @@ export function emptySave(): SaveData {
     stats: {},
     visited: [],
     arcade: {},
+    heroXp: 0,
     settings: { music: true, sfx: true, narration: false, bigText: false, pin: null },
   };
 }
@@ -72,6 +75,7 @@ export function parseSave(raw: string | null): SaveData {
       stats: d.stats ?? {},
       visited: Array.isArray(d.visited) ? d.visited : [],
       arcade: d.arcade && typeof d.arcade === 'object' ? d.arcade : {},
+      heroXp: Number.isFinite(d.heroXp) && d.heroXp > 0 ? Math.floor(d.heroXp) : 0,
     };
   } catch {
     return emptySave();

@@ -5,7 +5,7 @@ import { store } from '../core/store';
 import { audio } from '../audio/audio';
 import { button, coverSVG, fromHTML, h, setScreen } from './dom';
 
-export function showTitle(handlers: { play: () => void; newGame: () => void }) {
+export function showTitle(handlers: { play: () => void; newGame: () => void; arena?: () => void }) {
   const profile = store.data.profile;
   const logo = h(
     'h1',
@@ -20,6 +20,12 @@ export function showTitle(handlers: { play: () => void; newGame: () => void }) {
       audio.unlock();
       handlers.play();
     }, 'btn btn-primary btn-huge', 'map'),
+    profile && handlers.arena
+      ? button('Jogos de ação', () => {
+          audio.unlock();
+          handlers.arena!();
+        }, 'btn btn-arena btn-big', 'arena')
+      : null,
     profile
       ? button('Novo jogo', () => {
           if (window.confirm('Começar de novo vai apagar o progresso guardado neste dispositivo. Queres mesmo?')) handlers.newGame();

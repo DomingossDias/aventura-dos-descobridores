@@ -10,7 +10,7 @@ function seed(doneNumeros: string[]) {
     v: 1,
     profile: { name: 'Sol', age: 'A', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
     missions: Object.fromEntries(doneNumeros.map((id) => [id, { done: true, stars: 3, attempts: 1 }])),
-    inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros'],
+    inventory: [], medals: [], skills: {}, stats: {}, visited: ['aviso-arena', 'intro', 'numeros'],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null },
   };
 }

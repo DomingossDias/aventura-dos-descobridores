@@ -5,7 +5,8 @@ import { makeRng, newSeed } from '../core/rng';
 import { store } from '../core/store';
 import { button, fromHTML, h, iconButton, setScreen, sleep } from '../ui/dom';
 import { ArenaHandle, mountArena } from './arena';
-import { ArenaMode, buildLevel, GlyphSpec, isSpecial, LevelSpec, MAX_LEVEL, MODES, starsForLives, themeFor, unlockedLevel } from './levels';
+import { ArenaMode, buildLevel, GlyphSpec, isSpecial, LevelSpec, MAX_LEVEL, MODES, perksFor, PERK_TEXT, RANKS, rankOf, starsForLives, themeFor, unlockedLevel, xpForWin } from './levels';
+import { avatarSVG } from '../art/avatar';
 
 let currentMode: ArenaMode = 'zumbis';
 
@@ -21,6 +22,21 @@ function badgeOf(spec: LevelSpec): { text: string; color?: string } {
 }
 
 const starsText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+/** Patente do herói: mostra a evolução, a barra de experiência e as recompensas por desbloquear. */
+function heroCard(): HTMLElement {
+  const xp = store.data.heroXp;
+  const r = rankOf(xp);
+  const next = RANKS[r + 1];
+  const pct = next ? ((xp - RANKS[r].xp) / (next.xp - RANKS[r].xp)) * 100 : 100;
+  const perk = Object.keys(PERK_TEXT).map(Number).find((k) => k > r);
+  const av = store.data.profile ? fromHTML(avatarSVG(store.data.profile.avatar), 'hero-av') : null;
+  return h('div', { class: 'hero-card' }, av,
+    h('div', { class: 'hero-info' },
+      h('div', { class: 'hero-rank' }, `${RANKS[r].emoji} ${RANKS[r].name}`),
+      h('div', { class: 'arena-bar' }, h('span', { class: 'arena-bar-fill', style: `width:${pct}%` })),
+      h('small', {}, next ? `${xp}/${next.xp} XP para ${next.emoji} ${next.name}${perk ? ` · ${RANKS[perk].emoji} ${PERK_TEXT[perk]}` : ''}` : 'Patente máxima! 🌟')));
+}
 
 /* ------------------------------ menu da Arena ------------------------------ */
 export function showArenaMenu(onBack: () => void) {
@@ -54,6 +70,7 @@ export function showArenaMenu(onBack: () => void) {
     }
     const el = h('div', { class: 'screen arena-menu' },
       h('div', { class: 'arena-menu-top' }, iconButton('back', 'Voltar', onBack), h('h2', {}, 'Arena dos Desafios'), h('div', { class: 'arena-total' }, fromHTML(ITEM_ICONS.estrela, 'star-ico'), String(store.totalStars()))),
+      heroCard(),
       tabs,
       h('p', { class: 'arena-blurb' }, `${mode.icon} ${mode.blurb}`),
       groups);
@@ -66,7 +83,8 @@ export function showArenaMenu(onBack: () => void) {
 /* ------------------------------ um nível ------------------------------ */
 function playLevel(mode: ArenaMode, level: number, backToMenu: () => void, backToWorld: () => void) {
   const age = store.data.profile?.age ?? 'B';
-  const spec = buildLevel(mode, level, age, makeRng(newSeed()));
+  const rank = rankOf(store.data.heroXp);
+  const spec = buildLevel(mode, level, age, makeRng(newSeed()), perksFor(rank));
   const avatar = store.data.profile?.avatar ?? DEFAULT_AVATAR;
   let handle: ArenaHandle | null = null;
 
@@ -99,12 +117,16 @@ function playLevel(mode: ArenaMode, level: number, backToMenu: () => void, backT
     overlay.className = 'arena-overlay on';
     if (won) {
       const stars = starsForLives(livesLost);
-      store.arcadeWin(mode, level, stars);
+      const gained = store.arcadeWin(mode, level, stars, (ns, first) => xpForWin(level, ns, first));
+      const newRank = rankOf(store.data.heroXp);
+      const rankUp = newRank > rank ? newRank : 0;
       const nextTheme = level < MAX_LEVEL && themeFor(level + 1).id !== spec.theme.id ? themeFor(level + 1) : null;
       const starRow = h('div', { class: 'stars-row' });
       for (let i = 0; i < 3; i++) starRow.append(fromHTML(i < stars ? ITEM_ICONS.estrela : ITEM_ICONS.estrelaVazia, `big-star ${i < stars ? 'on' : ''}`));
       overlay.replaceChildren(h('div', { class: 'result-card arena-card' },
         h('h2', {}, spec.special ? 'Desafio especial vencido! 🏆' : 'Nível vencido!'), starRow,
+        h('p', { class: 'arena-xp' }, `+${gained} de experiência ✨`),
+        rankUp ? h('p', { class: 'arena-new rankup' }, `Evoluíste! Agora és ${RANKS[rankUp].emoji} ${RANKS[rankUp].name}${PERK_TEXT[rankUp] ? ` — ${PERK_TEXT[rankUp]}` : ''}`) : null,
         nextTheme ? h('p', { class: 'arena-new' }, `Novo cenário desbloqueado: ${nextTheme.deco} ${nextTheme.name}!`) : null,
         h('p', { class: 'result-msg' }, stars === 3 ? 'Perfeito! Nem uma vida perdida.' : 'Muito bem! Tenta de novo para ganhar as 3 estrelas.'),
         level < MAX_LEVEL ? button(`Nível ${level + 1}`, () => playLevel(mode, level + 1, backToMenu, backToWorld), 'btn btn-primary btn-big next-level') : h('p', { class: 'arena-new' }, 'Chegaste ao último nível. És um campeão!'),
@@ -127,7 +149,7 @@ function playLevel(mode: ArenaMode, level: number, backToMenu: () => void, backT
       onLives: paintLives,
       onSay: (t, k) => { say.textContent = t; say.className = `arena-say ${k}`; },
       onEnd: (r) => void showResult(r.won, r.livesLost),
-    }, avatar, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+    }, avatar, { reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches, rank });
     if (location.search.includes('debug3d')) (window as unknown as { __arena: ArenaHandle }).__arena = handle;
   };
 
@@ -135,7 +157,7 @@ function playLevel(mode: ArenaMode, level: number, backToMenu: () => void, backT
   overlay.append(h('div', { class: 'result-card arena-card' },
     h('h2', {}, spec.title), h('p', { class: 'arena-intro-theme' }, `${spec.theme.deco} ${spec.theme.name}`),
     h('div', { class: 'arena-intro-rule' }, badge.cloneNode(true), h('span', {}, spec.instruction)),
-    h('p', { class: 'arena-lives-note' }, `Tens ${spec.lives} vidas. Boa sorte!`),
+    h('p', { class: 'arena-lives-note' }, `Tens ${spec.lives} vidas${spec.shield ? ' e um escudo 🛡️' : ''}.${spec.boss ? ` No fim vais enfrentar o ${spec.boss.name}!` : ''}`),
     button('Começar!', () => { stopSpeaking(); start(); }, 'btn btn-primary btn-big start-level', 'check')));
   if (age === 'A' || store.data.settings.narration) speak(spec.instruction);
 }
