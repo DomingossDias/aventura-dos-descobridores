@@ -118,15 +118,15 @@ class AudioEngine {
 export const audio = new AudioEngine();
 
 /** Narração opcional com a voz do dispositivo (se existir em português). */
-export function speak(text: string) {
+export function speak(text: string, lang: 'pt' | 'en' = 'pt') {
   try {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-PT';
-    const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('pt'));
+    u.lang = lang === 'en' ? 'en-GB' : 'pt-PT';
+    const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(lang === 'en' ? 'en' : 'pt'));
     if (v) u.voice = v;
-    u.rate = 0.95;
+    u.rate = lang === 'en' ? 0.85 : 0.95;
     window.speechSynthesis.speak(u);
   } catch {
     /* sem voz disponível: o texto continua visível */

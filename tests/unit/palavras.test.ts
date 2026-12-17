@@ -99,7 +99,7 @@ describe('regiões', () => {
     const ids = REGIONS.flatMap((r) => r.missions.map((m) => m.id));
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of REGIONS) {
-      expect(r.missions).toHaveLength(3);
+      expect(r.missions).toHaveLength(r.id === 'jardim' ? 4 : 3);
       for (const m of r.missions) {
         expect(m.region).toBe(r.id);
         expect(Object.keys(r.skills)).toContain(m.skill);

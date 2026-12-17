@@ -6,7 +6,8 @@ import { tukaSVG } from './art/guide';
 import { audio } from './audio/audio';
 import { store } from './core/store';
 import { REGIONS, missionById, regionById } from './missions/regions';
-import { runMission } from './missions/runner';
+import { concludeMission, runMission } from './missions/runner';
+import { GIVERS, portraitOf } from './art/npcs';
 import { dialogue } from './ui/dialogue';
 import { fromHTML, h, setScreen } from './ui/dom';
 import { showAvatarCreator } from './ui/avatarCreator';
@@ -34,6 +35,11 @@ const api: WorldApi = {
   openMission(id) {
     const def = missionById(id);
     if (!def) return;
+    // missões jogadas dentro do mundo 3D: o jogo continua visível
+    if (def.engine === 'world') {
+      void game?.questInteract(def);
+      return;
+    }
     showGame(false);
     void runMission(def, () => void enterRegion(def.region));
   },
@@ -53,6 +59,13 @@ const api: WorldApi = {
   },
   say(text) {
     void dialogue(TUKA, [text]);
+  },
+  talk(giver, lines) {
+    return dialogue({ name: giver, portrait: portraitOf(giver, GIVERS[giver]) }, lines);
+  },
+  questFinished(def, mistakes) {
+    showGame(false);
+    void concludeMission(def, mistakes, () => void enterRegion(def.region));
   },
 };
 
@@ -94,7 +107,7 @@ async function enterWorld() {
     await dialogue(TUKA, [
       `Olá, ${store.data.profile?.name ?? 'descobridor'}! Eu sou a Tuka, a coruja exploradora.`,
       `O mundo perdeu os seus conhecimentos e só tu o podes ajudar. Toca no mapa para andares${window.matchMedia('(pointer: coarse)').matches ? '.' : ', ou usa as setas do teclado.'}`,
-      'Vamos começar pelo Reino dos Números. Toca no marcador dourado!',
+      store.data.profile?.age === 'A' ? 'Vamos começar pelo Jardim dos Descobridores. Toca no marcador dourado!' : 'Vamos começar pelo Reino dos Números. Toca no marcador dourado!',
     ]);
   }
   if (regionById('palavras')?.unlock().open && !store.data.visited.includes('aviso-palavras')) {
@@ -122,6 +135,15 @@ async function enterRegion(id: string) {
     places: placesOf('region', id),
     goTo: (mid) => currentExplore()?.goTo(mid),
   });
+  if (id === 'jardim' && !store.data.visited.includes('aviso-jardim')) {
+    store.visit('aviso-jardim');
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    await dialogue(TUKA, [
+      `Olá, ${store.data.profile?.name ?? 'descobridor'}! Eu sou a Tuka. Bem-vindo ao Jardim!`,
+      touch ? 'Põe o dedo no círculo, em baixo à esquerda, e arrasta para andar.' : 'Usa as setas do teclado para andar. Com Shift, corres!',
+      'Vai ter com os amigos do jardim. Cada um precisa da tua ajuda!',
+    ]);
+  }
 }
 
 function toTitle() {
@@ -130,8 +152,10 @@ function toTitle() {
 }
 
 function start() {
-  if (!store.hasProfile()) showAvatarCreator(() => void enterWorld());
-  else void enterWorld();
+  // os mais pequenos (4–5 anos) entram logo no Jardim, sem passar por mapas nem menus
+  const first = () => (store.data.profile?.age === 'A' ? (store.visit('intro'), store.visit('jardim'), void enterRegion('jardim')) : void enterWorld());
+  if (!store.hasProfile()) showAvatarCreator(first);
+  else first();
 }
 
 function init() {
