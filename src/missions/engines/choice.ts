@@ -10,7 +10,7 @@ export const choiceEngine: Engine = async ({ def, shell, level, record }) => {
   const used: string[] = [];
   for (let r = 0; r < def.rounds; r++) {
     shell.setProgress(r, def.rounds);
-    const round = genChoiceRound(level(), shell.rng, used);
+    const round = genChoiceRound(level(), shell.rng, used, def.bank);
     used.push(choiceKey(round));
     shell.stage.replaceChildren();
     let roundMistakes = 0;

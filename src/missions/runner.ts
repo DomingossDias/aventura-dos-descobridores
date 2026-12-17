@@ -13,12 +13,15 @@ import { shareEngine } from './engines/share';
 import { syllablesEngine } from './engines/syllables';
 import { orderEngine } from './engines/order';
 import { choiceEngine } from './engines/choice';
+import { classifyEngine } from './engines/classify';
+import { budgetEngine } from './engines/budget';
 import { createShell, resultScreen } from './shell';
 import { EngineId, MissionDef } from './types';
 
 const ENGINES: Record<EngineId, Engine> = {
   bridge: bridgeEngine, sequence: sequenceEngine, share: shareEngine,
   syllables: syllablesEngine, order: orderEngine, choice: choiceEngine,
+  classify: classifyEngine, budget: budgetEngine,
 };
 
 /** Corre uma missão completa. `onFinish` é chamado ao sair (concluída ou não). */

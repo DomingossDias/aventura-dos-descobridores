@@ -372,3 +372,36 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 3px solid #fff; background: rgba(27, 42, 65, 0.8); color: #fff;
   font-size: 1.6rem; line-height: 1; display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
 }
+
+/* classificar (Vale da Ciência, Cidade das Decisões) */
+.sort-count { margin: 0; font-weight: 800; background: rgba(255, 255, 255, 0.85); padding: 0.1em 0.9em; border-radius: 999px; font-size: 0.95rem; }
+.sort-card { min-width: min(86%, 420px); text-align: center; font-family: var(--font-title); font-weight: 800; font-size: 2rem; line-height: 1.2; padding: 0.9rem 1.4rem; border-radius: 26px; background: #fff; box-shadow: 0 7px 0 rgba(27, 42, 65, 0.2); transition: transform 0.2s, background 0.2s; }
+.sort-card.right { background: #c8f2e6; transform: scale(1.05); }
+.sort-card.wrong { background: #ffe1dc; animation: shake 0.5s; }
+.sort-bins { display: flex; gap: 1rem; width: min(100%, 760px); }
+.sort-bin { flex: 1; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; border: 0; border-radius: 26px; font: inherit; font-family: var(--font-title); font-weight: 800; font-size: 1.5rem; color: #fff; padding: 0.6rem; }
+.sort-bin-0 { background: var(--teal); box-shadow: 0 7px 0 #1f9b90; }
+.sort-bin-1 { background: var(--coral); box-shadow: 0 7px 0 #d3592a; }
+.sort-bin:hover { transform: translateY(-3px); }
+.sort-bin:active { transform: translateY(3px); }
+.sort-bin.nope { animation: shake 0.5s; }
+.sort-bin.glow { outline: 6px solid #ffe27a; }
+.sort-tally { font-size: 0.9rem; letter-spacing: 0.15em; min-height: 1em; opacity: 0.9; }
+
+/* orçamento */
+.purse { display: flex; flex-direction: column; align-items: center; background: #fff7d1; border: 4px solid var(--sun-d); border-radius: 22px; padding: 0.35rem 1.4rem; font-weight: 800; box-shadow: 0 4px 0 rgba(27, 42, 65, 0.15); }
+.purse-main { font-family: var(--font-title); font-size: 1.5rem; }
+.purse.over { background: #ffe1dc; border-color: var(--coral); }
+.shop-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; max-width: 900px; }
+.shop-item { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.6rem 0.5rem; border: 4px solid transparent; border-radius: 22px; background: #fff; font: inherit; font-weight: 800; color: var(--ink); box-shadow: 0 5px 0 rgba(27, 42, 65, 0.18); }
+.shop-item:hover { transform: translateY(-2px); }
+.shop-item.on { border-color: var(--teal); background: #e9fbf7; }
+.shop-icon { font-size: 2.4rem; line-height: 1.1; }
+.shop-name { font-size: 1rem; text-align: center; line-height: 1.15; }
+.shop-cost { font-family: var(--font-title); font-size: 1.15rem; }
+@media (max-width: 700px), (max-height: 520px) {
+  .sort-card { font-size: 1.35rem; padding: 0.55rem 1rem; }
+  .sort-bin { min-height: 78px; font-size: 1.1rem; }
+  .shop-item { width: 118px; padding: 0.4rem; }
+  .shop-icon { font-size: 1.8rem; }
+}

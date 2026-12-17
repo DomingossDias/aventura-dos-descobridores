@@ -280,7 +280,7 @@ export function noteSVG(): string {
 }
 
 /* ------------- Fundos suaves das missões (por trás do painel) ------------- */
-export type BackdropKind = 'river' | 'drums' | 'orchard' | 'forest' | 'glade' | 'grove';
+export type BackdropKind = 'river' | 'drums' | 'orchard' | 'forest' | 'glade' | 'grove' | 'vale' | 'cidade';
 
 function leafyTree(x: number, y: number, s = 1, c = '#2f8f4e', c2 = '#4fb56a', trunk = '#7a5230'): string {
   return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="3" rx="70" ry="11" fill="#1b2a41" opacity=".18"/>
@@ -303,12 +303,15 @@ export function missionBackdrop(kind: BackdropKind): string {
     forest: ['#8fe0c0', '#f1ffd6'],
     glade: ['#ffb27a', '#fff0bd'],
     grove: ['#9fd8ff', '#e6fbd9'],
+    vale: ['#b9a8ff', '#e8f6ff'],
+    cidade: ['#ffd27a', '#fff1d6'],
   };
   const [a, b] = skies[kind];
   const ground = kind === 'drums' ? ['#d9a45a', '#a8702f'] : kind === 'glade' ? ['#5fb36a', '#2f7a46'] : ['#7fcf6d', '#3f9a4d'];
   const ridges: Record<BackdropKind, [string, string]> = {
     river: ['#a8e0b4', '#7fcf8a'], drums: ['#f0b87a', '#e09a5a'], orchard: ['#a8e0b4', '#7fcf8a'],
     forest: ['#7cc58f', '#4fa56a'], glade: ['#7bbf7e', '#3f9a5a'], grove: ['#9ad8a6', '#6fc88a'],
+    vale: ['#9fd8e6', '#6fb8d6'], cidade: ['#d8c8b0', '#b8a48c'],
   };
   const trees =
     kind === 'orchard' ? baobab(1090, 520, 1) + baobab(150, 540, 0.8)

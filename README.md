@@ -3,16 +3,20 @@
 Jogo educativo de aventura e exploração para crianças dos 6 aos 12 anos, em português (com referências a Angola).
 Corre no navegador, sem conta, sem anúncios, sem recolha de dados: o progresso fica só no dispositivo (localStorage).
 
-## Estado (versão 0.2)
-- Feito: ecrã inicial, avatar, mapa-mundo, **Reino dos Números** (A Ponte, O Ritmo dos Tambores, A Colheita do Baobá) e **Floresta das Palavras** (As Letras Fugitivas, A História Desarrumada, A Lupa dos Erros), estrelas, inventário, medalhas por região, dificuldade adaptativa (perfis 6–8 e 9–12), área dos pais com PIN, modo offline (PWA).
-- A Floresta das Palavras abre depois de 2 missões do Reino dos Números.
-- Por fazer: Vale da Ciência e Cidade das Decisões (aparecem no nevoeiro no mapa).
+## Estado (versão 0.3)
+- Feito: ecrã inicial, avatar, mapa-mundo em 3D, estrelas, inventário, medalhas por região, dificuldade adaptativa (perfis 6–8 e 9–12), área dos pais com PIN, modo offline (PWA) e as **quatro regiões**, cada uma com 3 missões:
+  - **Reino dos Números**: A Ponte, O Ritmo dos Tambores, A Colheita do Baobá.
+  - **Floresta das Palavras**: As Letras Fugitivas, A História Desarrumada, A Lupa dos Erros.
+  - **Vale da Ciência**: O Laboratório Verde (plantas, corpo e método científico), Os Animais do Vale (classificar seres vivos), Os Ciclos da Natureza (ordenar etapas).
+  - **Cidade das Decisões**: O Orçamento da Aldeia (gerir moedas), Preciso ou Quero? (necessidades, cidadania e cooperação), O Tribunal dos Amigos (conflitos e decisões).
+- Desbloqueio em cadeia: cada região abre depois de 2 missões da anterior.
+- Por fazer: mais conteúdo por missão, narração por voz gravada, vídeo de apresentação atualizado.
 
 ## Como acrescentar uma região
-Uma região é definida em `src/missions/regions.ts` (missões, medalha, competências, regra de desbloqueio). Os motores de missão ficam em `src/missions/engines/` (`choice` é genérico: serve para qualquer pergunta de escolha múltipla), os conteúdos em `src/missions/content/`, a arte em `src/art/scenes.ts` e a cena explorável em `src/world/`.
+Uma região é definida em `src/missions/regions.ts` (missões, medalha, competências, regra de desbloqueio). Os motores de missão ficam em `src/missions/engines/` (`choice`, `order` e `classify` aceitam bancos de conteúdo por `bank`; `budget` gera orçamentos), os conteúdos em `src/missions/content/`, os geradores em `src/missions/generators*.ts`, e a cena 3D explorável em `src/world3d/maps.ts` (registar em `BUILDERS`).
 
 ## Tecnologias
-TypeScript + Vite; Phaser 3 para o mundo explorável; interface e missões em DOM/SVG (ilustrações originais, sem ficheiros externos); service worker gerado no build; Vitest (unitários) e Playwright (e2e).
+TypeScript + Vite; Three.js (voxels) para o mundo 3D explorável; interface e missões em DOM/SVG (ilustrações originais, sem ficheiros externos); service worker gerado no build; Vitest (unitários) e Playwright (e2e).
 
 ## Desenvolvimento
 ```

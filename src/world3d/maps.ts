@@ -12,7 +12,7 @@ export interface WorldApi {
   say(text: string): void;
 }
 
-export type SceneKey = 'World' | 'Numeros' | 'Palavras';
+export type SceneKey = 'World' | 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
 
 export interface SpotDef {
   id: string;
@@ -372,6 +372,284 @@ export function buildPalavras(api: WorldApi): Built {
   };
 }
 
+/* ------------------------------ peças das novas regiões ------------------------------ */
+
+function sproutMesh() {
+  const g = new THREE.Group();
+  const stem = bx(0.35, 2.4, 0.35, lam(0x4fa056));
+  stem.position.y = 1.2;
+  g.add(stem);
+  for (const s of [-1, 1]) {
+    const leaf = bx(1.6, 0.18, 0.9, lam(0x6fcf6b, { emissive: 0x1f5a2a, emissiveIntensity: 0.4 }));
+    leaf.position.set(s * 0.95, 2.1 + (s > 0 ? 0.3 : 0), 0);
+    leaf.rotation.z = s * 0.45;
+    g.add(leaf);
+  }
+  const pot = bx(1.5, 0.9, 1.5, lam(0xc9783a));
+  pot.position.y = 0.2;
+  g.add(pot);
+  return g;
+}
+
+function scopeMesh() {
+  const g = new THREE.Group();
+  const body = bx(0.9, 0.9, 3.4, lam(0x7b5cff, { emissive: 0x2a1a6a, emissiveIntensity: 0.4 }));
+  body.rotation.x = -0.5;
+  body.position.y = 2.6;
+  g.add(body);
+  const lens = bx(1.1, 1.1, 0.25, lam(0xcdeeff, { transparent: true, opacity: 0.7 }));
+  lens.position.set(0, 3.55, -1.45);
+  lens.rotation.x = -0.5;
+  g.add(lens);
+  for (const [dx, dz] of [[-0.8, 0.5], [0.8, 0.5], [0, -0.9]]) {
+    const leg = bx(0.22, 2.4, 0.22, lam(0x3a4a63));
+    leg.position.set(dx, 1.2, dz);
+    g.add(leg);
+  }
+  return g;
+}
+
+function rainbowMesh(cx: number, y: number, cz: number, radius: number) {
+  const g = new THREE.Group();
+  const cols = [0xef476f, 0xff9f1c, 0xffd23f, 0x6fcf6b, 0x3a86ff, 0x7b5cff];
+  cols.forEach((c, k) => {
+    const rad = radius - k * 0.9;
+    const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85 });
+    for (let a = 0; a <= 18; a++) {
+      const t = (a / 18) * Math.PI;
+      const cube = bx(1, 1, 1, m);
+      cube.position.set(cx + Math.cos(t) * rad, y + Math.sin(t) * rad, cz);
+      g.add(cube);
+    }
+  });
+  return g;
+}
+
+function coinMesh() {
+  const g = new THREE.Group();
+  const mat = lam(0xffc93c, { emissive: 0x7a5200, emissiveIntensity: 0.6 });
+  const rim = bx(2.2, 2.2, 0.35, mat);
+  const face = bx(1.6, 1.6, 0.45, lam(0xffe27a, { emissive: 0x7a5200, emissiveIntensity: 0.5 }));
+  const mark = bx(0.35, 1.0, 0.5, mat);
+  g.add(rim, face, mark);
+  return g;
+}
+
+function heartMesh() {
+  const g = new THREE.Group();
+  const m = lam(0xef476f, { emissive: 0x7a1030, emissiveIntensity: 0.5 });
+  const rows = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+  rows.forEach((row, ry) => [...row].forEach((ch, rx) => {
+    if (ch !== 'X') return;
+    const c = bx(0.45, 0.45, 0.6, m);
+    c.position.set((rx - 3) * 0.45, (rows.length - ry) * 0.45, 0);
+    g.add(c);
+  }));
+  return g;
+}
+
+function piggyMesh() {
+  const g = new THREE.Group();
+  const pink = lam(0xff8fab, { emissive: 0x6a2038, emissiveIntensity: 0.3 });
+  const body = bx(2.4, 1.7, 1.6, pink);
+  body.position.y = 1.3;
+  const head = bx(1.1, 1.1, 1.2, pink);
+  head.position.set(1.5, 1.5, 0);
+  const snout = bx(0.4, 0.55, 0.7, lam(0xff5c85));
+  snout.position.set(2.2, 1.4, 0);
+  g.add(body, head, snout);
+  for (const [dx, dz] of [[-0.8, -0.55], [0.8, -0.55], [-0.8, 0.55], [0.8, 0.55]]) {
+    const leg = bx(0.4, 0.6, 0.4, pink);
+    leg.position.set(dx, 0.3, dz);
+    g.add(leg);
+  }
+  return g;
+}
+
+/* ------------------------------ VALE DA CIÊNCIA ------------------------------ */
+
+export function buildCiencia(api: WorldApi): Built {
+  const W = 64;
+  const D = 48;
+  const r = rng(31);
+  const L = new Land(W, D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) L.ground(x, z, 4, 'science');
+  const spotPlantas = { x: 16, z: 30 };
+  const spotAnimais = { x: 34, z: 15 };
+  const spotCiclos = { x: 52, z: 30 };
+  const start = { x: 33, z: 38 };
+  const pts = [spotPlantas, spotAnimais, spotCiclos, start];
+  L.trail(start, spotPlantas, 'path', 2);
+  L.trail(start, spotCiclos, 'path', 2);
+  L.trail(start, spotAnimais, 'path', 2);
+  for (const p of [spotPlantas, spotAnimais, spotCiclos]) L.disc(p.x, p.z, 3, 'dirt');
+
+  // estufa (Laboratório Verde): paredes de vidro à volta de canteiros
+  const gh = { x: 9, z: 22 };
+  building(L, gh.x, gh.z, 6, 5, 4, 0xcdeeff, 0x9fd8c8, r);
+  for (let k = 0; k < 5; k++) tree(L, 20 + (k % 3) * 3, 34 + Math.floor(k / 3) * 3, r, { h: 3, leaves: [0x6fcf6b, 0x4fb56a] });
+  // curral (Animais): cerca de troncos
+  const pen = { x: 40, z: 10 };
+  for (let k = 0; k <= 8; k++) for (const [x, z] of [[pen.x + k, pen.z], [pen.x + k, pen.z + 6], [pen.x, pen.z + Math.min(k, 6)], [pen.x + 8, pen.z + Math.min(k, 6)]]) {
+    if (L.walkable(x, z)) { L.vox.set(x, L.top(x, z), z, 0x7a5230); L.vox.set(x, L.top(x, z) + 1, z, 0x8a6238); L.block(x, z); }
+  }
+  // lago (ciclo da água)
+  const lake = { x: 58, z: 38 };
+  for (let z = lake.z - 4; z <= lake.z + 4; z++) for (let x = lake.x - 4; x <= lake.x + 4; x++) {
+    if ((x - lake.x) ** 2 + (z - lake.z) ** 2 <= 14 && x < W - 2 && z < D - 2) L.setWater(x, z, 3);
+  }
+
+  // cristais e cogumelos pelo vale
+  for (let k = 0; k < 150; k++) {
+    const x = 2 + Math.floor(r() * (W - 4));
+    const z = 2 + Math.floor(r() * (D - 4));
+    if (!L.walkable(x, z) || L.blocked[L.i(x, z)] || L.top(x, z) !== 4 || L.vox.has(x, 4, z)) continue;
+    if (!farFrom([...pts, gh, { x: gh.x + 3, z: gh.z + 2 }, lake, { x: pen.x + 4, z: pen.z + 3 }], x, z, 5)) continue;
+    if (Math.abs(x - 33) < 3 && z > 14) continue;
+    const q = r();
+    if (q < 0.16) mushroom(L, x, z, r() > 0.8);
+    else if (q < 0.5) crystal(L, x, z, 2 + Math.floor(r() * 3), r() > 0.5 ? 0x7de8f2 : 0xc9a8ff);
+    else if (q < 0.72) rock(L, x, z, r);
+    else tree(L, x, z, r, { h: 4, leaves: [0x6fcf6b, 0x4fb56a, 0x3f9b9a] });
+  }
+  L.blockEdges();
+
+  const extras = new THREE.Group();
+  const tickers: ((t: number, dt: number) => void)[] = [];
+  extras.add(flowers(L, flowerCells(L, r, 130, () => true), [0xffffff, 0xc9a8ff, 0x7de8f2, 0xffd23f], r));
+  const sparks = risers(0x9fe9ff, 33, 5, 24, 26, 40, 6, r);
+  extras.add(sparks.group);
+  tickers.push(sparks.tick);
+
+  if (store.isDone('ciencia-plantas')) {
+    const s = sproutMesh();
+    s.scale.setScalar(1.6);
+    extras.add(s);
+    tickers.push((t) => {
+      s.position.set(spotPlantas.x + 0.5, 6.4 + Math.sin(t * 1.4) * 0.4, spotPlantas.z - 2);
+      s.rotation.y = t * 0.7;
+    });
+  }
+  if (store.isDone('ciencia-animais')) {
+    const sc = scopeMesh();
+    sc.scale.setScalar(1.3);
+    sc.position.set(spotAnimais.x + 4, L.top(spotAnimais.x + 4, spotAnimais.z + 3), spotAnimais.z + 3);
+    sc.rotation.y = 0.6;
+    extras.add(sc);
+  }
+  if (store.isDone('ciencia-ciclos')) {
+    extras.add(rainbowMesh(lake.x - 6, 5, lake.z - 2, 11));
+    const rain = risers(0x7ec8ff, lake.x - 6, 12, lake.z - 2, 16, 8, 8, r);
+    extras.add(rain.group);
+    tickers.push(rain.tick);
+  }
+
+  const mission = (id: string, label: string, p: P2, npc: P2): SpotDef => ({
+    id, label, x: p.x, z: p.z, done: store.isDone(id), npc: missionById(id)?.giver, npcAt: npc, onEnter: () => api.openMission(id),
+  });
+  return {
+    land: L, extras, start, sky: 0xb9d8ff, camDist: 24,
+    spots: [
+      mission('ciencia-plantas', 'A Estufa', spotPlantas, { x: spotPlantas.x + 3, z: spotPlantas.z - 2 }),
+      mission('ciencia-animais', 'O Curral', spotAnimais, { x: spotAnimais.x - 3, z: spotAnimais.z + 2 }),
+      mission('ciencia-ciclos', 'O Lago', spotCiclos, { x: spotCiclos.x - 3, z: spotCiclos.z - 2 }),
+    ],
+    tick: combine(tickers),
+  };
+}
+
+/* ------------------------------ CIDADE DAS DECISÕES ------------------------------ */
+
+export function buildDecisoes(api: WorldApi): Built {
+  const W = 64;
+  const D = 48;
+  const r = rng(41);
+  const L = new Land(W, D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) L.ground(x, z, 4, 'city');
+  const spotOrc = { x: 16, z: 30 };
+  const spotNec = { x: 34, z: 15 };
+  const spotConf = { x: 52, z: 30 };
+  const start = { x: 33, z: 38 };
+  const pts = [spotOrc, spotNec, spotConf, start];
+  // avenidas de pedra e praças
+  L.trail(start, spotOrc, 'stone', 2);
+  L.trail(start, spotConf, 'stone', 2);
+  L.trail(start, spotNec, 'stone', 2);
+  for (const p of [spotOrc, spotNec, spotConf]) L.disc(p.x, p.z, 4, 'stone');
+
+  // tribunal (conflitos): edifício com colunas
+  building(L, 56, 20, 6, 5, 6, 0xf0e8d8, 0x7b5cff, r);
+  // lojas à volta do mercado
+  building(L, 22, 12, 5, 4, 4, 0xe8d8b8, 0xffbf1f, r);
+  building(L, 28, 6, 5, 4, 5, 0xc8d4e0, 0x3a86ff, r);
+  building(L, 44, 8, 5, 5, 4, 0xd8cfc4, 0xe0453a, r);
+  building(L, 6, 14, 6, 5, 6, 0xd0c8d8, 0x7b5cff, r);
+  // barraca do orçamento
+  for (const [dx, dz, c] of [[-3, -3, 0xe0453a], [0, -4, 0xffbf1f], [3, -3, 0xe0453a]] as [number, number, number][]) sign(L, spotOrc.x + dx, spotOrc.z + dz - 1, c);
+  // mais edifícios ao longo das avenidas
+  building(L, 24, 21, 5, 4, 5, 0xf0d8c0, 0xef476f, r);
+  building(L, 41, 22, 5, 4, 7, 0xc8d4e0, 0x2ec4b6, r);
+  building(L, 5, 34, 5, 5, 4, 0xe8d8b8, 0xff9f1c, r);
+  building(L, 57, 38, 6, 5, 6, 0xd8cfc4, 0x3a86ff, r);
+  building(L, 25, 41, 5, 4, 5, 0xd0c8d8, 0xe0453a, r);
+  // árvores nas ruas
+  for (let k = 0; k < 45; k++) {
+    const x = 2 + Math.floor(r() * (W - 4));
+    const z = 2 + Math.floor(r() * (D - 4));
+    if (!L.walkable(x, z) || L.blocked[L.i(x, z)] || L.top(x, z) !== 4 || L.vox.has(x, 4, z)) continue;
+    if (!farFrom(pts, x, z, 6) || !L.walkable(x, z)) continue;
+    if (L.vox.has(x, 5, z) || L.vox.has(x, 4, z)) continue;
+    tree(L, x, z, r, { h: 3, leaves: [0x4a9a3a, 0x5aa844] });
+  }
+  L.blockEdges();
+
+  const extras = new THREE.Group();
+  const tickers: ((t: number, dt: number) => void)[] = [];
+  extras.add(flowers(L, flowerCells(L, r, 110, (x, z) => L.top(x, z) === 4), [0xffe14d, 0xff7aa8, 0xffffff], r));
+
+  if (store.isDone('decisoes-orcamento')) {
+    const c = coinMesh();
+    c.scale.setScalar(1.5);
+    extras.add(c);
+    tickers.push((t) => {
+      c.position.set(spotOrc.x + 0.5, 7 + Math.sin(t * 1.5) * 0.5, spotOrc.z - 2);
+      c.rotation.y = t * 1.6;
+    });
+  }
+  if (store.isDone('decisoes-necessidades')) {
+    const p = piggyMesh();
+    p.scale.setScalar(1.3);
+    p.position.set(spotNec.x + 4, L.top(spotNec.x + 4, spotNec.z + 3), spotNec.z + 3);
+    extras.add(p);
+    const coins = risers(0xffd23f, spotNec.x + 4, 5, spotNec.z + 3, 8, 2, 4, r);
+    extras.add(coins.group);
+    tickers.push(coins.tick);
+  }
+  if (store.isDone('decisoes-conflitos')) {
+    const hrt = heartMesh();
+    hrt.scale.setScalar(1.6);
+    extras.add(hrt);
+    tickers.push((t) => {
+      hrt.position.set(spotConf.x + 1, 8 + Math.sin(t * 1.3) * 0.5, spotConf.z - 2);
+      hrt.rotation.y = Math.sin(t * 0.8) * 0.6;
+      hrt.scale.setScalar(1.6 + Math.sin(t * 4) * 0.08);
+    });
+  }
+
+  const mission = (id: string, label: string, p: P2, npc: P2): SpotDef => ({
+    id, label, x: p.x, z: p.z, done: store.isDone(id), npc: missionById(id)?.giver, npcAt: npc, onEnter: () => api.openMission(id),
+  });
+  return {
+    land: L, extras, start, sky: 0xffe0a8, camDist: 24,
+    spots: [
+      mission('decisoes-orcamento', 'A Barraca do Orçamento', spotOrc, { x: spotOrc.x + 3, z: spotOrc.z - 2 }),
+      mission('decisoes-necessidades', 'O Mercado', spotNec, { x: spotNec.x - 3, z: spotNec.z + 2 }),
+      mission('decisoes-conflitos', 'O Tribunal', spotConf, { x: spotConf.x - 3, z: spotConf.z - 2 }),
+    ],
+    tick: combine(tickers),
+  };
+}
+
 /* ------------------------------ MAPA-MUNDO ------------------------------ */
 
 export const WORLD_POS = {
@@ -456,12 +734,13 @@ export function buildWorld(api: WorldApi): Built {
     extras.add(f.group);
     tickers.push(f.tick);
   };
-  fogRegion(P.ciencia.x, 13, 11);
-  fogRegion(P.decisoes.x + 3, 38, 12);
+  if (!regionById('ciencia')!.unlock().open) fogRegion(P.ciencia.x, 13, 11);
+  if (!regionById('decisoes')!.unlock().open) fogRegion(P.decisoes.x + 3, 38, 12);
   if (lockedPal) fogRegion(P.palavras.x, P.palavras.z, 11);
   extras.add(flowers(L, flowerCells(L, r, 150, (x, z) => L.top(x, z) === 4), [0xffe14d, 0xff7aa8, 0xffffff], r));
 
-  const last = [...store.data.visited].reverse().find((id) => id === 'palavras' || id === 'numeros') as 'palavras' | 'numeros' | undefined;
+  type RId = 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
+  const last = [...store.data.visited].reverse().find((id) => id === 'palavras' || id === 'numeros' || id === 'ciencia' || id === 'decisoes') as RId | undefined;
   const start = last ? { x: P[last].x + 3, z: P[last].z + 3 } : { x: P.centro.x, z: P.centro.z + 3 };
 
   const region = (id: 'numeros' | 'palavras' | 'ciencia' | 'decisoes', label: string): SpotDef => {
@@ -480,4 +759,4 @@ export function buildWorld(api: WorldApi): Built {
   };
 }
 
-export const BUILDERS: Record<SceneKey, (api: WorldApi) => Built> = { World: buildWorld, Numeros: buildNumeros, Palavras: buildPalavras };
+export const BUILDERS: Record<SceneKey, (api: WorldApi) => Built> = { World: buildWorld, Numeros: buildNumeros, Palavras: buildPalavras, Ciencia: buildCiencia, Decisoes: buildDecisoes };
