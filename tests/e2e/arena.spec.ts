@@ -4,20 +4,20 @@ test.describe.configure({ mode: 'serial' });
 test.use({ contextOptions: { reducedMotion: 'reduce' }, viewport: { width: 900, height: 480 } });
 
 const AVATAR = { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 };
-type St = { mode: string; progress: number; goal: number; lives: number; over: boolean; hero: { cx: number; cy: number }; ents: { cx: number; cy: number; good: boolean; hazard: boolean }[] };
+type St = { mode: string; progress: number; goal: number; lives: number; over: boolean; hero: { cx: number; cy: number }; boss: null | { hp: number; options: { cx: number; cy: number; correct: boolean }[] }; ents: { cx: number; cy: number; good: boolean; hazard: boolean }[] };
 const state = (page: Page) => page.evaluate(() => (window as unknown as { __arena: { state(): unknown } }).__arena.state()) as Promise<St>;
 
-async function openArena(page: Page, mode: string, age: 'A' | 'B' | 'C' = 'B') {
-  await page.addInitScript((a) => localStorage.setItem('aventura-descobridores:save', JSON.stringify({
-    v: 2, profile: { name: 'Sol', age: a, avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } }, missions: {}, inventory: [], medals: [], skills: {}, stats: {}, arcade: {},
-    visited: ['intro', 'numeros', 'jardim', 'aviso-jardim'], settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })), age);
+async function openArena(page: Page, mode: string, age: 'A' | 'B' | 'C' | 'D' = 'B', best = 0, level = 1) {
+  await page.addInitScript(([a, m, best]) => localStorage.setItem('aventura-descobridores:save', JSON.stringify({
+    v: 2, profile: { name: 'Sol', age: a, avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } }, missions: {}, inventory: [], medals: [], skills: {}, stats: {}, arcade: best ? { [m]: { best, stars: {} } } : {},
+    visited: ['aviso-arena', 'intro', 'numeros', 'jardim', 'aviso-jardim'], settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })), [age, mode, best] as const);
   await page.goto('/?debug3d');
   await page.locator('.title-screen .btn').first().click();
   await page.waitForSelector('.hud-top', { timeout: 40000 });
   await page.getByRole('button', { name: 'Arena dos Desafios' }).click();
   await page.locator(`.arena-tab[data-mode="${mode}"]`).click();
-  await expect(page.locator('.arena-lv[data-level="2"]')).toBeDisabled(); // só o nível 1 está aberto
-  await page.locator('.arena-lv[data-level="1"]').click();
+  if (!best) await expect(page.locator('.arena-lv[data-level="2"]')).toBeDisabled(); // só o nível 1 está aberto
+  await page.locator(`.arena-lv[data-level="${level}"]`).click();
   await page.locator('.start-level').click();
   await page.waitForFunction(() => !!(window as unknown as { __arena?: unknown }).__arena);
 }
@@ -90,4 +90,35 @@ test('perfil A (4–5 anos): a Arena também abre e o pedido tem imagem grande (
   await openArena(page, 'cacador', 'A');
   await expect(page.locator('.arena-badge').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/arena-A.png' });
+});
+
+test('Caça aos Bichos: dispara nos bichos certos, ganha experiência e evolui', async ({ page }) => {
+  await openArena(page, 'bichos', 'D');
+  await page.screenshot({ path: 'test-results/shots/arena-bichos.png' });
+  await playUntilWin(page, async (s) => {
+    const z = s.ents.find((e) => e.good);
+    if (z) await page.mouse.click(z.cx, z.cy);
+  });
+  await expect(page.locator('.arena-xp')).toContainText('experiência');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('aventura-descobridores:save')!));
+  expect(save.heroXp).toBeGreaterThan(0);
+  expect(save.arcade.bichos.best).toBe(1);
+});
+
+test('Caça aos Bichos nível 5 (perfil D): bichos e depois o Rei dos Bichos com perguntas', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openArena(page, 'bichos', 'D', 4, 5);
+  let sawBoss = false;
+  await playUntilWin(page, async (s) => {
+    if (s.boss) {
+      if (!sawBoss) await page.screenshot({ path: 'test-results/shots/arena-chefe.png' });
+      sawBoss = true;
+      const o = s.boss.options.find((x) => x.correct)!;
+      await page.mouse.click(o.cx, o.cy);
+      return;
+    }
+    const z = s.ents.find((e) => e.good);
+    if (z) await page.mouse.click(z.cx, z.cy);
+  });
+  expect(sawBoss).toBe(true);
 });

@@ -3,8 +3,11 @@
  * - 4 respostas seguidas certas à primeira → sobe de nível.
  * - 3 falhas nas últimas 4 respostas → desce de nível.
  */
-/** A = 4–5 anos (sem leitura), B = 6–8 anos, C = 9–12 anos. */
-export type AgeGroup = 'A' | 'B' | 'C';
+/** A = 4–5 anos (sem leitura), B = 6–8 anos, C = 9–12 anos, D = 13–17 anos. */
+export type AgeGroup = 'A' | 'B' | 'C' | 'D';
+export const AGE_LABEL: Record<AgeGroup, string> = { A: '4 a 5 anos', B: '6 a 8 anos', C: '9 a 12 anos', D: '13 a 17 anos' };
+/** C e D (9+) usam os desafios «avançados» */
+export const isOlder = (age: AgeGroup) => age === 'C' || age === 'D';
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 5;
 
@@ -15,7 +18,7 @@ export interface SkillState {
 }
 
 export function initialLevel(age: AgeGroup): number {
-  return age === 'C' ? 3 : age === 'B' ? 2 : 1;
+  return age === 'D' ? 4 : age === 'C' ? 3 : age === 'B' ? 2 : 1;
 }
 
 export function newSkill(age: AgeGroup): SkillState {

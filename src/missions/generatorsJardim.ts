@@ -1,5 +1,5 @@
 import { pick, randInt, Rng, shuffle } from '../core/rng';
-import { AgeGroup } from '../core/adaptive';
+import { AgeGroup, isOlder } from '../core/adaptive';
 import { clampLevel } from './generators';
 import { Glyph, QuestGoal, QuestItemSpec, QuestPlan, SayLine, Shape } from './types';
 
@@ -9,7 +9,7 @@ const en = (text: string): SayLine => ({ text, lang: 'en' });
 export const NUM_WORDS = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze'];
 
 /* ------------------------------------------------------------------ cenouras */
-const CARROTS: Record<AgeGroup, number[]> = { A: [2, 3, 3, 4, 5], B: [3, 4, 6, 7, 9], C: [5, 7, 8, 10, 12] };
+const CARROTS: Record<AgeGroup, number[]> = { A: [2, 3, 3, 4, 5], B: [3, 4, 6, 7, 9], C: [5, 7, 8, 10, 12], D: [6, 8, 10, 12, 15] };
 
 export function genCarrots(age: AgeGroup, levelIn: number, rng: Rng): QuestPlan {
   const lv = clampLevel(levelIn);
@@ -17,7 +17,7 @@ export function genCarrots(age: AgeGroup, levelIn: number, rng: Rng): QuestPlan 
   let caption = `${count} cenouras`;
   let say = [pt(`Traz-me ${NUM_WORDS[count]} cenouras, por favor!`)];
   // B (nível 4+) e C: duas parcelas, para somar
-  if ((age === 'B' && lv >= 4) || age === 'C') {
+  if ((age === 'B' && lv >= 4) || isOlder(age)) {
     const a = randInt(rng, 2, Math.max(2, Math.floor(count / 2)));
     const b = count - a;
     if (b >= 1) {
@@ -50,7 +50,7 @@ export function genLetters(age: AgeGroup, levelIn: number, rng: Rng): QuestPlan 
   const lv = clampLevel(levelIn);
   const L = (text: string): Glyph => ({ kind: 'letter', text });
   const goals: QuestGoal[] = [];
-  if (age === 'C') {
+  if (isOlder(age)) {
     // vogais no meio de consoantes
     const count = 4 + Math.min(2, lv - 1);
     const items: QuestItemSpec[] = [
@@ -147,7 +147,7 @@ export function genEnglish(age: AgeGroup, levelIn: number, rng: Rng): QuestPlan 
   const lv = clampLevel(levelIn);
   const picks = shuffle(rng, WORDS_EN).slice(0, 3);
   const goals: QuestGoal[] = picks.map((w) => {
-    const plural = age === 'C' && lv >= 2;
+    const plural = isOlder(age) && lv >= 2;
     const count = plural ? 2 : 1;
     const decoys = shuffle(rng, WORDS_EN.filter((x) => x.en !== w.en)).slice(0, 3);
     const cap = `${w.en[0].toUpperCase()}${w.en.slice(1)}`;

@@ -64,6 +64,7 @@ export function showHud(o: HudOptions) {
         travel, o.onArena ? iconButton('arena', 'Arena dos Desafios', o.onArena, 'icon-btn arena-btn') : null, iconButton('bag', 'Saco de objetos', openInventory), musicBtn, soundBtn, iconButton('parents', 'Área dos pais', openParents)),
     ),
     rotate,
+    o.onArena ? button('Jogos de ação', o.onArena, 'btn btn-arena arena-cta', 'arena') : null,
   );
   setScreen(hud);
   void root;

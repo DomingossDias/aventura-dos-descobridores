@@ -1,3 +1,4 @@
+import { isOlder } from '../../core/adaptive';
 import { audio } from '../../audio/audio';
 import { genBridgeRound } from '../generators';
 import { BridgeRound } from '../types';
@@ -187,8 +188,8 @@ export const bridgeEngine: Engine = async ({ def, shell, level, record }) => {
     shell.setProgress(r, def.rounds);
     const age = store.data.profile?.age ?? 'B';
     // 6–8 anos: nunca passa da fase prática (sem divisões abstratas nem pregos)
-    const lv = age !== 'C' ? Math.min(level(), 3) : level();
-    const handsOn = age !== 'C' ? lv <= 3 : lv <= 2;
+    const lv = !isOlder(age) ? Math.min(level(), 3) : level();
+    const handsOn = !isOlder(age) ? lv <= 3 : lv <= 2;
     const round = genBridgeRound(lv, shell.rng);
     shell.stage.replaceChildren();
     const { root, layer, unit } = buildRiver(round);

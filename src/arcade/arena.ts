@@ -1,8 +1,8 @@
 import { audio } from '../audio/audio';
 import { HAIR_COLORS, OUTFITS, SKINS } from '../art/avatar';
 import { AvatarConfig } from '../core/save';
-import { pick, Rng } from '../core/rng';
-import { GlyphSpec, LevelSpec, safariItems } from './levels';
+import { pick, randInt, Rng } from '../core/rng';
+import { GlyphSpec, LevelSpec, PEST_EMOJI, Question, questionFor, safariItems } from './levels';
 
 /** Motor de jogo (canvas 2D) da Arena. Coordenadas lógicas 800×450, ajustadas ao ecrã. */
 export const W = 800;
@@ -19,7 +19,7 @@ export interface ArenaUi {
 export interface ArenaHandle {
   destroy(): void;
   /** estado para testes e depuração; as posições vêm em pixéis do ecrã */
-  state(): { mode: string; progress: number; goal: number; lives: number; over: boolean; hero: { cx: number; cy: number }; ents: { cx: number; cy: number; good: boolean; hazard: boolean; id: number }[] };
+  state(): { mode: string; progress: number; goal: number; lives: number; over: boolean; hero: { cx: number; cy: number }; boss: null | { hp: number; options: { cx: number; cy: number; correct: boolean }[] }; ents: { cx: number; cy: number; good: boolean; hazard: boolean; id: number }[] };
 }
 
 interface Ent {
@@ -51,7 +51,7 @@ const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: num
   else c.rect(x, y, w, h);
 };
 
-export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: ArenaUi, avatar: AvatarConfig, opts: { reducedMotion?: boolean } = {}): ArenaHandle {
+export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: ArenaUi, avatar: AvatarConfig, opts: { reducedMotion?: boolean; rank?: number } = {}): ArenaHandle {
   const canvas = document.createElement('canvas');
   canvas.className = 'arena-canvas';
   canvas.setAttribute('role', 'img');
@@ -100,6 +100,12 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
   let wrongCooldown = 0;
   let heroLane = 1;
   let heroY = 0;
+  let shield = spec.shield;
+  const rank = opts.rank ?? 0;
+  const HERO_B = { x: 400, y: 360 }; // alvo dos bichos
+  const shots: { x1: number; y1: number; x2: number; y2: number; life: number }[] = [];
+  let boss: null | { hp: number; max: number; q: Question; qT: number; flash: number } = null;
+  const BOSS_OPT = [{ x: 180, y: 300 }, { x: 400, y: 300 }, { x: 620, y: 300 }];
   const ents: Ent[] = [];
   const parts: Particle[] = [];
   const waves = new Map<number, { total: number; passed: number; hit: boolean; counted: boolean }>();
@@ -140,6 +146,14 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
   };
   const lose = (x: number, y: number) => {
     if (over || invul > 0) return;
+    if (shield) {
+      shield = false;
+      invul = 1;
+      audio.play('pop');
+      burst(x, y, '🛡️', 3);
+      ui.onSay('O escudo protegeu-te! Já não tens escudo.', 'good');
+      return;
+    }
     lives--;
     invul = 1.3;
     shake = opts.reducedMotion ? 0 : 0.35;
@@ -162,7 +176,45 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
     burst(x, y, '⭐', 8);
     floatText(x, y - 30, combo >= 3 ? `x${combo}!` : '+1', combo >= 3 ? '#ff7a45' : '#ffffff');
     ui.onProgress(progress, spec.goal);
-    if (progress >= spec.goal) win();
+    if (progress >= spec.goal) {
+      if (spec.mode === 'bichos' && spec.boss && !boss) startBoss();
+      else win();
+    }
+  };
+  const startBoss = () => {
+    ents.length = 0;
+    boss = { hp: spec.boss!.hp, max: spec.boss!.hp, q: questionFor(spec.age, spec.level, rng), qT: 11, flash: 0 };
+    ui.onProgress(0, boss.max);
+    ui.onSay(`${spec.boss!.name}! Responde certo para o atingir!`, 'info');
+    audio.play('star');
+    shake = opts.reducedMotion ? 0 : 0.4;
+  };
+  const nextQuestion = () => {
+    if (boss) {
+      boss.q = questionFor(spec.age, spec.level, rng);
+      boss.qT = 11;
+    }
+  };
+  const bossAnswer = (i: number) => {
+    if (!boss || over) return;
+    const o = BOSS_OPT[i];
+    if (i === boss.q.answer) {
+      boss.hp--;
+      boss.flash = 0.35;
+      audio.play('pop');
+      burst(400, 110, '💥', 6);
+      burst(o.x, o.y, '⭐', 6);
+      shots.push({ x1: HERO_B.x, y1: HERO_B.y, x2: 400, y2: 120, life: 0.18 });
+      ui.onProgress(boss.max - boss.hp, boss.max);
+      if (boss.hp <= 0) {
+        burst(400, 110, '🎉', 12);
+        win();
+      } else nextQuestion();
+    } else {
+      ui.onSay('Esse não! Pensa melhor na conta.', 'soft');
+      lose(o.x, o.y);
+      nextQuestion();
+    }
   };
 
   /* ------------------------------ entrada ------------------------------ */
@@ -180,25 +232,31 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
       heroLane = nearestLane(p.y);
       return;
     }
+    if (boss) {
+      BOSS_OPT.forEach((o, i) => { if (Math.hypot(p.x - o.x, p.y - o.y) < 54) bossAnswer(i); });
+      return;
+    }
     // zumbis: a caixa do zombi (corpo + cartaz); safari: círculo à volta do objeto. Ganha o que está mais à frente.
     let hit: Ent | null = null;
     for (const en of ents) {
       if (en.born > t) continue;
-      const inside = spec.mode === 'zumbis' ? Math.abs(p.x - en.x) < 42 && p.y > en.y - 125 && p.y < en.y + 8 : Math.hypot(p.x - en.x, p.y - en.y) < 44;
+      const inside = spec.mode === 'zumbis' ? Math.abs(p.x - en.x) < 42 && p.y > en.y - 125 && p.y < en.y + 8 : Math.hypot(p.x - en.x, p.y - en.y) < (spec.mode === 'bichos' ? 50 : 44);
       if (inside && (!hit || en.y > hit.y)) hit = en;
     }
     if (!hit) return;
     if (spec.mode === 'cacador' && wrongCooldown > 0 && !hit.good) return;
     const cy = spec.mode === 'zumbis' ? hit.y - 50 : hit.y;
+    if (spec.mode === 'bichos') shots.push({ x1: HERO_B.x, y1: HERO_B.y, x2: hit.x, y2: hit.y, life: 0.15 });
     if (hit.good) {
       ents.splice(ents.indexOf(hit), 1);
       good(hit.x, cy);
+      if (spec.mode === 'bichos' && spec.category && (spec.category.id === 'selvagens' || spec.category.id === 'quinta')) burst(hit.x, cy, '💤', 3);
       if (spec.mode === 'cacador') flash = 0; // «clique» da câmara
     } else {
       ents.splice(ents.indexOf(hit), 1);
       wrongCooldown = 0.7;
       burst(hit.x, cy, '💨', 4);
-      ui.onSay(spec.mode === 'zumbis' ? 'Esse é um zumbi amigo! Procura outro.' : 'Esse não! Olha bem para o pedido.', 'soft');
+      ui.onSay(spec.mode === 'zumbis' ? 'Esse é um zumbi amigo! Procura outro.' : spec.mode === 'bichos' ? 'Esse era amigo! Lê bem o pedido.' : 'Esse não! Olha bem para o pedido.', 'soft');
       lose(hit.x, cy);
       if (spec.mode === 'cacador' && !over) {
         const g = safariItems({ ...spec, goal: 0, distractors: 1 }, rng)[0];
@@ -242,13 +300,37 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
     });
   };
 
+  const spawnBug = () => {
+    const wantGood = rng() < 0.55;
+    let label = '';
+    let isGood = wantGood;
+    let glyph: GlyphSpec;
+    if (spec.bugKind === 'numbers') {
+      const v = spec.numRule!.make(rng, wantGood);
+      label = v.label;
+      isGood = spec.numRule!.test(v.value);
+      glyph = { k: 'emoji', t: pick(rng, PEST_EMOJI) };
+    } else {
+      const c = spec.category!;
+      glyph = pick(rng, wantGood ? c.targets : c.others);
+    }
+    const side = randInt(rng, 0, 2);
+    const x = side === 0 ? -30 : side === 1 ? W + 30 : 80 + rng() * 640;
+    const y = side === 2 ? 120 : 200 + rng() * 190;
+    const d = Math.hypot(HERO_B.x - x, HERO_B.y - y) || 1;
+    const sp = spec.speed * (0.85 + rng() * 0.3);
+    ents.push({ id: nextId++, x, y, vx: ((HERO_B.x - x) / d) * sp, vy: ((HERO_B.y - y) / d) * sp, label, good: isGood, glyph, lane: 0, born: t, shirt: '' });
+  };
+
   const update = (dt: number) => {
     t += dt;
-    scroll += dt * (spec.mode === 'cacador' ? 8 : spec.mode === 'corrida' ? spec.speed : 28);
+    scroll += dt * (spec.mode === 'cacador' ? 8 : spec.mode === 'corrida' ? spec.speed : spec.mode === 'bichos' ? 12 : 28);
     shake = Math.max(0, shake - dt);
     flash = Math.max(0, flash - dt);
     invul = Math.max(0, invul - dt);
     wrongCooldown = Math.max(0, wrongCooldown - dt);
+    for (const sh of shots) sh.life -= dt;
+    for (let i = shots.length - 1; i >= 0; i--) if (shots[i].life <= 0) shots.splice(i, 1);
     for (const p of parts) {
       p.life -= dt;
       p.x += p.vx * dt;
@@ -264,7 +346,36 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
       return;
     }
 
-    if (spec.mode === 'zumbis') {
+    if (spec.mode === 'bichos') {
+      if (boss) {
+        boss.flash = Math.max(0, boss.flash - dt);
+        boss.qT -= dt;
+        if (boss.qT <= 0) {
+          ui.onSay('Demoraste demais! O chefe atacou.', 'soft');
+          lose(400, 300);
+          nextQuestion();
+        }
+      } else {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnBug();
+          spawnTimer = spec.spawnEvery * (0.8 + rng() * 0.4);
+        }
+        for (let i = ents.length - 1; i >= 0; i--) {
+          const e = ents[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (Math.hypot(e.x - HERO_B.x, e.y - HERO_B.y) < 46) {
+            ents.splice(i, 1);
+            burst(e.x, e.y, e.good ? '💥' : '💨', 3);
+            if (e.good) {
+              ui.onSay('Um bicho chegou até ti! Dispara mais depressa.', 'soft');
+              lose(HERO_B.x, HERO_B.y - 30);
+            }
+          }
+        }
+      }
+    } else if (spec.mode === 'zumbis') {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnZombie();
@@ -381,6 +492,25 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
     ctx.beginPath();
     ctx.ellipse(0, 4, 26, 8, 0, 0, 7);
     ctx.fill();
+    if (rank >= 7) {
+      const g = ctx.createRadialGradient(0, -50, 10, 0, -50, 80);
+      g.addColorStop(0, 'rgba(255,223,100,0.7)');
+      g.addColorStop(1, 'rgba(255,223,100,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-90, -140, 180, 180);
+    }
+    if (rank >= 2) {
+      // capa que ondula
+      const sway = Math.sin(t * (run ? 9 : 2.5)) * (run ? 9 : 3);
+      ctx.fillStyle = '#ef476f';
+      ctx.beginPath();
+      ctx.moveTo(-14, -62);
+      ctx.lineTo(14, -62);
+      ctx.lineTo(24 + sway, -6);
+      ctx.lineTo(-24 + sway, -4);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.fillStyle = '#2b3a67';
     ctx.fillRect(-11, -26, 10, 26 + k * 4);
     ctx.fillRect(2, -26, 10, 26 - k * 4);
@@ -400,6 +530,38 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
     ctx.fillRect(-8, -82, 5, 6);
     ctx.fillRect(4, -82, 5, 6);
     ctx.fillRect(-5, -72, 10, 2);
+    if (rank >= 1) {
+      ctx.fillStyle = '#ef476f';
+      ctx.fillRect(-17, -90, 34, 5);
+    }
+    if (rank >= 4) {
+      ctx.fillStyle = '#ffbf1f';
+      ctx.fillRect(-21, -66, 10, 8);
+      ctx.fillRect(11, -66, 10, 8);
+      ctx.fillRect(-17, -36, 34, 5);
+    }
+    if (rank >= 6) {
+      ctx.fillStyle = '#ffd24d';
+      ctx.beginPath();
+      ctx.moveTo(-16, -100);
+      ctx.lineTo(-16, -116);
+      ctx.lineTo(-8, -106);
+      ctx.lineTo(0, -120);
+      ctx.lineTo(8, -106);
+      ctx.lineTo(16, -116);
+      ctx.lineTo(16, -100);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (shield) {
+      ctx.strokeStyle = 'rgba(120,200,255,0.9)';
+      ctx.fillStyle = 'rgba(120,200,255,0.18)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -52, 62 + Math.sin(t * 4) * 2, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   };
 
@@ -528,11 +690,93 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
     ctx.restore();
   };
 
+  const drawBoss = () => {
+    const b = boss!;
+    const bob = Math.sin(t * 3) * 6;
+    // barra de vida
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    rr(ctx, 250, 12, 300, 16, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ef476f';
+    rr(ctx, 252, 14, Math.max(0, (296 * b.hp) / b.max), 12, 6);
+    ctx.fill();
+    ctx.font = `${(b.flash > 0 ? 130 : 112) + Math.sin(t * 8) * 2}px ${EMOJI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = b.flash > 0 && Math.floor(t * 20) % 2 === 0 ? 0.5 : 1;
+    ctx.fillText(spec.boss!.emoji, 400, 100 + bob);
+    ctx.globalAlpha = 1;
+    // pergunta
+    ctx.font = `800 30px "Baloo 2", system-ui, sans-serif`;
+    const tw = Math.max(260, ctx.measureText(b.q.text).width + 50);
+    ctx.fillStyle = '#fffaf0';
+    ctx.strokeStyle = '#1b2a41';
+    ctx.lineWidth = 4;
+    rr(ctx, 400 - tw / 2, 176, tw, 54, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1b2a41';
+    ctx.fillText(b.q.text, 400, 204);
+    // tempo para responder
+    ctx.fillStyle = b.qT < 3.5 ? '#ef476f' : '#ffbf1f';
+    ctx.fillRect(400 - tw / 2, 236, (tw * Math.max(0, b.qT)) / 11, 5);
+    BOSS_OPT.forEach((o, i) => {
+      ctx.fillStyle = '#fffaf0';
+      ctx.strokeStyle = '#1b2a41';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y + Math.sin(t * 4 + i) * 3, 46, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1b2a41';
+      ctx.font = `800 ${b.q.options[i].length > 3 ? 28 : 36}px "Baloo 2", system-ui, sans-serif`;
+      ctx.fillText(b.q.options[i], o.x, o.y + 2 + Math.sin(t * 4 + i) * 3);
+    });
+  };
+
   const draw = () => {
     ctx.save();
     if (shake > 0) ctx.translate((rng() - 0.5) * 10 * shake * 3, (rng() - 0.5) * 8 * shake * 3);
     drawBackground();
-    if (spec.mode === 'zumbis') {
+    if (spec.mode === 'bichos') {
+      if (boss) drawBoss();
+      else {
+        const sorted = [...ents].sort((a, b) => a.y - b.y);
+        for (const e of sorted) {
+          const bob = Math.sin(t * 7 + e.id) * 3;
+          const grow = Math.min(1, (t - e.born) * 5 + 0.4);
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y + 32, 24, 7, 0, 0, 7);
+          ctx.fill();
+          drawGlyph(e.glyph!, e.x, e.y + bob, 60 * grow);
+          if (e.label) {
+            ctx.font = `800 22px "Baloo 2", system-ui, sans-serif`;
+            const w = Math.max(48, ctx.measureText(e.label).width + 20);
+            ctx.fillStyle = '#fffaf0';
+            ctx.strokeStyle = '#1b2a41';
+            ctx.lineWidth = 3;
+            rr(ctx, e.x - w / 2, e.y + 22 + bob, w, 30, 9);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1b2a41';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(e.label, e.x, e.y + 38 + bob);
+          }
+        }
+      }
+      for (const sh of shots) {
+        ctx.strokeStyle = `rgba(255,241,118,${Math.min(1, sh.life * 8)})`;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sh.x1, sh.y1);
+        ctx.lineTo(sh.x2, sh.y2);
+        ctx.stroke();
+      }
+      drawHero(HERO_B.x, 440, false, over && won);
+    } else if (spec.mode === 'zumbis') {
       drawHero(70, 380, false, over && won);
       const sorted = [...ents].sort((a, b) => a.y - b.y);
       for (const e of sorted) drawZombie(e);
@@ -633,6 +877,7 @@ export function mountArena(host: HTMLElement, spec: LevelSpec, rng: Rng, ui: Are
       return {
         mode: spec.mode, progress, goal: spec.goal, lives, over,
         hero: { cx: r.left + offX + 120 * scale, cy: r.top + offY + heroY * scale },
+        boss: boss ? { hp: boss.hp, options: BOSS_OPT.map((o, i) => ({ cx: r.left + offX + o.x * scale, cy: r.top + offY + o.y * scale, correct: i === boss!.q.answer })) } : null,
         ents: ents.filter((e) => e.born <= t && e.x > 20 && e.x < W - 20).map((e) => ({
           id: e.id, good: e.good, hazard: !!e.hazard,
           cx: r.left + offX + e.x * scale, cy: r.top + offY + (spec.mode === 'zumbis' ? e.y - 50 : spec.mode === 'corrida' ? e.y - 34 : e.y) * scale,

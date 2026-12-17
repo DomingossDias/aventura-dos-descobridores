@@ -92,11 +92,15 @@ class Store {
   }
 
   /** Regista um nível da Arena vencido (guarda o melhor resultado). */
-  arcadeWin(mode: string, level: number, stars: number) {
+  arcadeWin(mode: string, level: number, stars: number, xpFor: (newStars: number, first: boolean) => number) {
     const a = (this.data.arcade[mode] ??= { best: 0, stars: {} });
+    const prev = a.stars[level] ?? 0;
+    const gained = xpFor(Math.max(0, stars - prev), prev === 0);
     a.best = Math.max(a.best, level);
-    a.stars[level] = Math.max(a.stars[level] ?? 0, stars);
+    a.stars[level] = Math.max(prev, stars);
+    this.data.heroXp += gained;
     this.commit();
+    return gained;
   }
 
   isDone(id: string) {

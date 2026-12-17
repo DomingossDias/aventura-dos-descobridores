@@ -42,13 +42,13 @@ export function showAvatarCreator(onDone: () => void, editing = false) {
 
   const ageCards = h('div', { class: 'age-row', role: 'radiogroup', 'aria-label': 'Idade' });
   const ageBtns: HTMLButtonElement[] = [];
-  ([['A', '4 a 5 anos', 'Sem ler: voz, imagens e jogos no jardim 🌼'], ['B', '6 a 8 anos', 'Instruções curtas e desafios mais simples'], ['C', '9 a 12 anos', 'Enigmas com mais etapas e mais estratégia']] as const).forEach(([v, t, d]) => {
+  ([['A', '4 a 5 anos', 'Sem ler: voz, imagens e jogos no jardim 🌼'], ['B', '6 a 8 anos', 'Instruções curtas e desafios mais simples'], ['C', '9 a 12 anos', 'Enigmas com mais etapas e mais estratégia'], ['D', '13 a 17 anos', 'Desafios de ação com álgebra, ciência e estratégia']] as const).forEach(([v, t, d]) => {
     const b = h('button', { type: 'button', role: 'radio', class: 'age-card', 'aria-checked': String(age === v) }, h('strong', {}, t), h('span', {}, d));
     b.addEventListener('click', () => {
       audio.unlock();
       audio.play('tap');
       age = v;
-      ageBtns.forEach((x, i) => x.setAttribute('aria-checked', String(['A', 'B', 'C'][i] === v)));
+      ageBtns.forEach((x, i) => x.setAttribute('aria-checked', String(['A', 'B', 'C', 'D'][i] === v)));
     });
     ageBtns.push(b);
     ageCards.append(b);
