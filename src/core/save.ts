@@ -20,7 +20,7 @@ export interface SkillStats {
 }
 
 export interface SaveData {
-  v: 1;
+  v: 2;
   profile: { name: string; age: AgeGroup; avatar: AvatarConfig } | null;
   missions: Record<string, MissionRecord>;
   inventory: string[];
@@ -35,7 +35,7 @@ export const SAVE_KEY = 'aventura-descobridores:save';
 
 export function emptySave(): SaveData {
   return {
-    v: 1,
+    v: 2,
     profile: null,
     missions: {},
     inventory: [],
@@ -52,11 +52,15 @@ export function parseSave(raw: string | null): SaveData {
   if (!raw) return emptySave();
   try {
     const d = JSON.parse(raw);
-    if (!d || typeof d !== 'object' || d.v !== 1) return emptySave();
+    if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2)) return emptySave();
     const base = emptySave();
+    // v1 tinha só dois perfis (A = 6–8, B = 9–12): passam a B e C; o novo A é o dos 4–5 anos
+    const profile = d.profile && d.v === 1 ? { ...d.profile, age: d.profile.age === 'B' ? 'C' : 'B' } : d.profile ?? null;
     return {
       ...base,
       ...d,
+      v: 2,
+      profile,
       settings: { ...base.settings, ...(d.settings ?? {}) },
       missions: d.missions ?? {},
       inventory: Array.isArray(d.inventory) ? d.inventory : [],

@@ -37,7 +37,7 @@ class Store {
   }
 
   skill(id: string): SkillState {
-    const age = this.data.profile?.age ?? 'A';
+    const age = this.data.profile?.age ?? 'B';
     return this.data.skills[id] ?? newSkill(age);
   }
 

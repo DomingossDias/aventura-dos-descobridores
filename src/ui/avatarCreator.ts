@@ -9,7 +9,7 @@ import { audio } from '../audio/audio';
 export function showAvatarCreator(onDone: () => void, editing = false) {
   const cur = store.data.profile;
   const cfg: AvatarConfig = { ...(cur?.avatar ?? DEFAULT_AVATAR) };
-  let age: AgeGroup = cur?.age ?? 'A';
+  let age: AgeGroup = cur?.age ?? 'B';
   const preview = h('div', { class: 'avatar-preview' });
   const refresh = () => (preview.innerHTML = avatarSVG(cfg));
   refresh();
@@ -42,13 +42,13 @@ export function showAvatarCreator(onDone: () => void, editing = false) {
 
   const ageCards = h('div', { class: 'age-row', role: 'radiogroup', 'aria-label': 'Idade' });
   const ageBtns: HTMLButtonElement[] = [];
-  ([['A', '6 a 8 anos', 'Instruções curtas e desafios mais simples'], ['B', '9 a 12 anos', 'Enigmas com mais etapas e mais estratégia']] as const).forEach(([v, t, d]) => {
+  ([['A', '4 a 5 anos', 'Sem ler: voz, imagens e jogos no jardim 🌼'], ['B', '6 a 8 anos', 'Instruções curtas e desafios mais simples'], ['C', '9 a 12 anos', 'Enigmas com mais etapas e mais estratégia']] as const).forEach(([v, t, d]) => {
     const b = h('button', { type: 'button', role: 'radio', class: 'age-card', 'aria-checked': String(age === v) }, h('strong', {}, t), h('span', {}, d));
     b.addEventListener('click', () => {
       audio.unlock();
       audio.play('tap');
       age = v;
-      ageBtns.forEach((x, i) => x.setAttribute('aria-checked', String(['A', 'B'][i] === v)));
+      ageBtns.forEach((x, i) => x.setAttribute('aria-checked', String(['A', 'B', 'C'][i] === v)));
     });
     ageBtns.push(b);
     ageCards.append(b);
@@ -64,14 +64,19 @@ export function showAvatarCreator(onDone: () => void, editing = false) {
     group('Cor do cabelo', 'hairColor', HAIR_COLORS.map((c, i) => ({ label: `Cor de cabelo ${i + 1}`, color: c }))),
     group('Roupa', 'outfit', OUTFITS.map((c, i) => ({ label: `Cor da roupa ${i + 1}`, color: c }))),
     group('Acessório', 'accessory', ACCESSORIES.map((l) => ({ label: l }))),
-    h('div', { class: 'opt-group' }, h('h3', {}, 'Qual é a tua idade?'), ageCards),
+    h('div', { class: 'opt-group' }, h('h3', {}, 'Qual é a idade do descobridor? (um adulto pode escolher)'), ageCards),
     button(editing ? 'Guardar' : 'Começar a aventura!', () => {
       const name = nameInput.value.trim().slice(0, 14) || 'Descobridor';
       if (editing && cur) {
         store.updateAvatar({ ...cfg });
         store.data.profile!.name = name;
         store.setAge(age);
-      } else store.createProfile(name, age, { ...cfg });
+      } else {
+        store.createProfile(name, age, { ...cfg });
+        // os mais pequenos não leem: a voz fica ligada desde o início (os pais podem desligar)
+        if (age === 'A') store.data.settings.narration = true;
+        store.commit();
+      }
       audio.play('ok');
       onDone();
     }, 'btn btn-primary btn-big', 'check'),

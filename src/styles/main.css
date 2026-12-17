@@ -405,3 +405,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .shop-item { width: 118px; padding: 0.4rem; }
   .shop-icon { font-size: 1.8rem; }
 }
+
+/* ---------- controlos táteis: joystick à esquerda, ações à direita ---------- */
+.touch-controls { position: absolute; inset: 0; pointer-events: none; }
+.touch-controls[hidden] { display: none; }
+.joy { position: absolute; left: max(0.6rem, env(safe-area-inset-left)); bottom: max(0.6rem, env(safe-area-inset-bottom)); width: 190px; height: 190px; display: grid; place-items: center; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+.joy-base { position: relative; width: 132px; height: 132px; border-radius: 50%; background: rgba(27, 42, 65, 0.28); border: 4px solid rgba(255, 255, 255, 0.65); box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.12); opacity: 0.7; transition: opacity 0.2s; display: grid; place-items: center; }
+.joy.active .joy-base { opacity: 1; background: rgba(27, 42, 65, 0.4); }
+.joy-knob { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffd24d 60%, #f0a81a); border: 4px solid #fff; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25); will-change: transform; }
+.joy-arrow { position: absolute; inset: -16px; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+.joy-arrow::before { content: ''; position: absolute; left: 50%; top: 0; transform: translateX(-50%); border: 11px solid transparent; border-bottom: 16px solid #fff; border-top: 0; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3)); }
+.joy-hint { position: absolute; top: -0.2rem; font-family: var(--font-title); font-weight: 800; background: #fff; border-radius: 999px; padding: 0.1em 0.8em; font-size: 1rem; animation: pulse 1.4s ease-in-out infinite; }
+.joy-hint[hidden] { display: none; }
+.btn-act, .btn-jump { position: absolute; right: max(0.8rem, env(safe-area-inset-right)); border-radius: 50%; border: 4px solid #fff; font-family: var(--font-title); color: #1b2a41; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); pointer-events: auto; touch-action: manipulation; display: grid; place-items: center; line-height: 1; }
+.btn-act { bottom: max(1.2rem, env(safe-area-inset-bottom)); width: 88px; height: 88px; font-size: 2.6rem; background: #ffd24d; animation: pulse 1.2s ease-in-out infinite; }
+.btn-act[hidden] { display: none; }
+.btn-jump { bottom: calc(max(1.2rem, env(safe-area-inset-bottom)) + 104px); width: 64px; height: 64px; font-size: 2rem; background: #c8f2e6; }
+@media (pointer: coarse) {
+  .world-rotbox { bottom: auto; top: 5.2rem; flex-direction: row; right: 0.8rem; }
+  .world-rot { width: 3rem; height: 3rem; }
+}
+
+/* ---------- painel da missão no mundo ---------- */
+.quest-bar { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.8rem; max-width: min(92vw, 620px); background: rgba(255, 255, 255, 0.96); border: 4px solid #fff; border-radius: 28px; padding: 0.45rem 0.9rem 0.45rem 0.5rem; box-shadow: 0 6px 0 rgba(27, 42, 65, 0.25); pointer-events: auto; }
+.quest-bar.deliver { background: #e9fbf7; box-shadow: 0 6px 0 #2ec4b6; animation: pulse 1.2s ease-in-out infinite; }
+.qb-glyph { width: 64px; height: 64px; flex: none; }
+.qb-num { font-family: var(--font-title); font-weight: 800; font-size: 2rem; min-width: 2.6ch; text-align: center; }
+.qb-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.qb-dots { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.qb-dot { width: 20px; height: 20px; border-radius: 50%; background: #cdd6e4; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(27, 42, 65, 0.2); }
+.qb-dot.on { background: #ffc93c; animation: bounce 0.5s ease; }
+.qb-cap { font-weight: 800; font-size: 0.95rem; color: #3a4a63; }
+.qb-cap:empty { display: none; }
+.qb-listen { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 0; background: var(--sky); color: #fff; font-size: 1.5rem; box-shadow: 0 4px 0 #2563c4; }
+@media (max-height: 520px) { .quest-bar { top: 3.6rem; } .qb-glyph { width: 48px; height: 48px; } .qb-num { font-size: 1.5rem; } }

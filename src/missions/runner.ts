@@ -1,6 +1,5 @@
 import { audio, stopSpeaking } from '../audio/audio';
-import { avatarSVG } from '../art/avatar';
-import { GIVERS } from '../art/npcs';
+import { GIVERS, portraitOf } from '../art/npcs';
 import { makeRng, newSeed } from '../core/rng';
 import { store } from '../core/store';
 import { dialogue } from '../ui/dialogue';
@@ -18,7 +17,7 @@ import { budgetEngine } from './engines/budget';
 import { createShell, resultScreen } from './shell';
 import { EngineId, MissionDef } from './types';
 
-const ENGINES: Record<EngineId, Engine> = {
+const ENGINES: Record<Exclude<EngineId, 'world'>, Engine> = {
   bridge: bridgeEngine, sequence: sequenceEngine, share: shareEngine,
   syllables: syllablesEngine, order: orderEngine, choice: choiceEngine,
   classify: classifyEngine, budget: budgetEngine,
@@ -34,9 +33,10 @@ export async function runMission(def: MissionDef, onFinish: (completed: boolean)
   shell.setProgress(0, def.rounds);
 
   const giver = GIVERS[def.giver] ?? GIVERS['Tio Kito'];
-  await dialogue({ name: def.giver, portrait: avatarSVG(giver) }, def.intro);
+  await dialogue({ name: def.giver, portrait: portraitOf(def.giver, giver) }, def.intro);
   if (shell.exited) return;
 
+  if (def.engine === 'world') return; // as missões no mundo correm dentro da cena 3D (ver world3d/quests.ts)
   const mistakes = await ENGINES[def.engine]({
     def,
     shell,
@@ -44,7 +44,12 @@ export async function runMission(def: MissionDef, onFinish: (completed: boolean)
     record: (firstTry) => store.answer(def.skill, firstTry),
   });
   if (shell.exited) return;
+  await concludeMission(def, mistakes, onFinish);
+}
 
+/** Estrelas, objeto, medalha, fala final e ecrã de resultado (partilhado por todas as missões). */
+export async function concludeMission(def: MissionDef, mistakes: number, onFinish: (completed: boolean) => void): Promise<void> {
+  const giver = GIVERS[def.giver] ?? GIVERS['Tio Kito'];
   const { stars, first } = store.completeMission(def.id, mistakes);
   store.addItem(def.reward.item);
   let medal: { id: string; name: string } | null = null;
@@ -53,7 +58,7 @@ export async function runMission(def: MissionDef, onFinish: (completed: boolean)
     store.addMedal(region.medal.id);
     medal = region.medal;
   }
-  await dialogue({ name: def.giver, portrait: avatarSVG(giver) }, [def.outro]);
+  await dialogue({ name: def.giver, portrait: portraitOf(def.giver, giver) }, [def.outro]);
   audio.play('star');
   setScreen(await resultScreen(def, stars, first, medal, () => onFinish(true)));
 }

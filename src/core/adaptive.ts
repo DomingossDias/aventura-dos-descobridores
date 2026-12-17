@@ -3,7 +3,8 @@
  * - 4 respostas seguidas certas à primeira → sobe de nível.
  * - 3 falhas nas últimas 4 respostas → desce de nível.
  */
-export type AgeGroup = 'A' | 'B';
+/** A = 4–5 anos (sem leitura), B = 6–8 anos, C = 9–12 anos. */
+export type AgeGroup = 'A' | 'B' | 'C';
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 5;
 
@@ -14,7 +15,7 @@ export interface SkillState {
 }
 
 export function initialLevel(age: AgeGroup): number {
-  return age === 'A' ? 1 : 3;
+  return age === 'C' ? 3 : age === 'B' ? 2 : 1;
 }
 
 export function newSkill(age: AgeGroup): SkillState {

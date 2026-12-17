@@ -10,9 +10,13 @@ export interface WorldApi {
   openRegion(id: string): void;
   lockedRegion(id: string): void;
   say(text: string): void;
+  /** diálogo falado de uma personagem (com voz quando ativa) */
+  talk(giver: string, lines: string[]): Promise<void>;
+  /** uma missão jogada no mundo terminou */
+  questFinished(def: import('../missions/types').MissionDef, mistakes: number): void;
 }
 
-export type SceneKey = 'World' | 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
+export type SceneKey = 'World' | 'Jardim' | 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
 
 export interface SpotDef {
   id: string;
@@ -650,10 +654,128 @@ export function buildDecisoes(api: WorldApi): Built {
   };
 }
 
+/* ------------------------------ JARDIM DOS DESCOBRIDORES ------------------------------ */
+
+export function buildJardim(api: WorldApi): Built {
+  const W = 64;
+  const D = 48;
+  const r = rng(53);
+  const L = new Land(W, D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) L.ground(x, z, 4, 'grass');
+  const spotCenoura = { x: 14, z: 32 };
+  const spotLetras = { x: 50, z: 32 };
+  const spotCores = { x: 22, z: 14 };
+  const spotIngles = { x: 44, z: 14 };
+  const start = { x: 32, z: 26 };
+  const spots = [spotCenoura, spotLetras, spotCores, spotIngles, start];
+  for (const p of [spotCenoura, spotLetras, spotCores, spotIngles]) {
+    L.trail(start, p, 'path', 2);
+    L.disc(p.x, p.z, 3, 'dirt');
+  }
+  L.disc(start.x, start.z, 4, 'path');
+  // lagoa pequena para os patos
+  const pond = { x: 32, z: 40 };
+  for (let z = pond.z - 3; z <= pond.z + 3; z++) for (let x = pond.x - 5; x <= pond.x + 5; x++) if (((x - pond.x) / 5) ** 2 + ((z - pond.z) / 3) ** 2 <= 1) L.setWater(x, z, 3);
+
+  const done = {
+    cenoura: store.isDone('jardim-cenouras'), letras: store.isDone('jardim-letras'),
+    cores: store.isDone('jardim-cores'), ingles: store.isDone('jardim-ingles'),
+  };
+  // horta do Tito: canteiros que ficam cheios depois da missão
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
+    const x = spotCenoura.x - 8 + col;
+    const z = spotCenoura.z + 3 + row * 2;
+    if (!L.walkable(x, z)) continue;
+    L.ground(x, z, 4, 'dirt');
+    if (done.cenoura) {
+      L.vox.set(x, 4, z, 0x4fb56a);
+      L.vox.set(x, 5, z, 0x6fcf6b);
+      L.vox.set(x, 4, z + 1, 0xff8a1f);
+    }
+  }
+  // arco das letras (aparece quando a missão está feita)
+  if (done.letras) {
+    const base = L.top(spotLetras.x, spotLetras.z - 4);
+    const cols = [0xe63946, 0x3a86ff, 0xffd23f, 0x43b05c, 0x7b5cff];
+    for (let i = 0; i < 5; i++) {
+      for (const dx of [-3, 3]) L.vox.set(spotLetras.x + dx, base + i, spotLetras.z - 4, cols[i]);
+    }
+    for (let dx = -3; dx <= 3; dx++) L.vox.set(spotLetras.x + dx, base + 5, spotLetras.z - 4, cols[(dx + 3) % 5]);
+    L.block(spotLetras.x - 3, spotLetras.z - 4);
+    L.block(spotLetras.x + 3, spotLetras.z - 4);
+  }
+  // colmeia e círculo de flores (cores)
+  const hive = { x: spotCores.x - 6, z: spotCores.z - 3 };
+  for (let y = 0; y < 3; y++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) L.vox.set(hive.x + dx, 4 + y, hive.z + dz, y % 2 ? 0x2b2b2b : 0xffd23f);
+  L.blockRect(hive.x, hive.z, hive.x + 1, hive.z + 1);
+  if (done.cores) {
+    const cols = [0xe63946, 0xffd23f, 0x3a86ff, 0x43b05c, 0xff9f1c, 0x7b5cff];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const x = Math.round(spotCores.x + 4 + Math.cos(a) * 3);
+      const z = Math.round(spotCores.z + 5 + Math.sin(a) * 3);
+      if (L.walkable(x, z) && !L.blocked[L.i(x, z)]) { L.vox.set(x, 4, z, 0x43b05c); L.vox.set(x, 5, z, cols[i % 6]); }
+    }
+  }
+  // barraca do Sam (fica completa com a missão)
+  const stall = { x: spotIngles.x + 5, z: spotIngles.z - 2 };
+  for (let dx = 0; dx < 5; dx++) {
+    L.vox.set(stall.x + dx, 4, stall.z, 0x9a6a3a);
+    L.vox.set(stall.x + dx, 5, stall.z, done.ingles ? [0xe63946, 0xffffff][dx % 2] : 0x9a6a3a);
+    if (done.ingles) L.vox.set(stall.x + dx, 6, stall.z, [0xe63946, 0xffffff][dx % 2]);
+  }
+  if (done.ingles) {
+    [[0, 0xe63946], [1, 0xffd23f], [2, 0xff9f1c], [3, 0x43b05c]].forEach(([i, c]) => L.vox.set(stall.x + (i as number), 5, stall.z - 1, c as number));
+    for (let y = 0; y < 5; y++) L.vox.set(stall.x + 5, 4 + y, stall.z, 0x6b4a2a);
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) L.vox.set(stall.x + 6 + dx, 7 + dy, stall.z, dx === 1 ? 0xffffff : dy ? 0x3a86ff : 0xe63946);
+  }
+  L.blockRect(stall.x, stall.z, stall.x + 4, stall.z);
+
+  // árvores só à volta do jardim: o centro fica livre para correr e apanhar coisas
+  for (let k = 0; k < 220; k++) {
+    const x = 2 + Math.floor(r() * (W - 4));
+    const z = 2 + Math.floor(r() * (D - 4));
+    if (!L.walkable(x, z) || L.blocked[L.i(x, z)] || L.vox.has(x, 4, z) || L.top(x, z) !== 4) continue;
+    const border = Math.min(x, z, W - 1 - x, D - 1 - z);
+    if (border > 6) continue;
+    if (!farFrom([...spots, hive], x, z, 5)) continue;
+    if (r() < 0.2) mushroom(L, x, z, false);
+    else tree(L, x, z, r, { h: 4 + Math.floor(r() * 2), leaves: r() > 0.5 ? [0x4aa83a, 0x5cb84a, 0x3f9b3a] : [0x3a9a52, 0x2f8a4a, 0x4aa83a], fruit: r() > 0.7 ? 0xff5a4a : undefined });
+  }
+  L.blockEdges();
+
+  const extras = new THREE.Group();
+  const tickers: ((t: number, dt: number) => void)[] = [];
+  extras.add(flowers(L, flowerCells(L, r, 260, (x, z) => L.top(x, z) === 4), [0xffffff, 0xffd23f, 0xff7aa8, 0xb8a0ff, 0xff9f1c], r));
+  const flies = risers(0xfff3b0, 32, 5, 24, 18, 44, 4, r);
+  extras.add(flies.group);
+  tickers.push(flies.tick);
+  if (done.cenoura && done.letras && done.cores && done.ingles) {
+    const sp = risers(0xffd23f, start.x + 0.5, 4.5, start.z + 0.5, 24, 5, 9, r);
+    extras.add(sp.group);
+    tickers.push(sp.tick);
+  }
+
+  const mission = (id: string, label: string, p: P2, npc: P2): SpotDef => ({
+    id, label, x: p.x, z: p.z, done: store.isDone(id), npc: missionById(id)?.giver, npcAt: npc, onEnter: () => api.openMission(id),
+  });
+  return {
+    land: L, extras, start, sky: 0x9fd8ff, camDist: 24,
+    spots: [
+      mission('jardim-cenouras', 'O Coelho Tito', spotCenoura, { x: spotCenoura.x + 3, z: spotCenoura.z - 2 }),
+      mission('jardim-letras', 'A Avó Nzinga', spotLetras, { x: spotLetras.x - 3, z: spotLetras.z - 2 }),
+      mission('jardim-cores', 'A Abelha Zumbi', spotCores, { x: spotCores.x + 3, z: spotCores.z + 2 }),
+      mission('jardim-ingles', 'O Amigo Sam', spotIngles, { x: spotIngles.x - 3, z: spotIngles.z + 2 }),
+    ],
+    tick: combine(tickers),
+  };
+}
+
 /* ------------------------------ MAPA-MUNDO ------------------------------ */
 
 export const WORLD_POS = {
   centro: { x: 40, z: 27 },
+  jardim: { x: 40, z: 44 },
   numeros: { x: 21, z: 38 },
   palavras: { x: 21, z: 17 },
   ciencia: { x: 59, z: 17 },
@@ -683,7 +805,7 @@ export function buildWorld(api: WorldApi): Built {
   }
   // praça central e caminhos
   L.disc(P.centro.x, P.centro.z, 4, 'dirt');
-  const ends = [P.numeros, P.palavras, P.ciencia, P.decisoes];
+  const ends = [P.numeros, P.palavras, P.ciencia, P.decisoes, P.jardim];
   for (const e of ends) L.trail(P.centro, e, 'path', 2);
   for (const e of ends) L.disc(e.x, e.z, 3, 'dirt', (x, z) => L.top(x, z) <= 4);
 
@@ -723,6 +845,12 @@ export function buildWorld(api: WorldApi): Built {
     if (!L.walkable(x, z) || L.top(x, z) !== 4 || L.vox.has(x, 4, z) || x > 40 || !farFrom([P.numeros, P.centro, { x: 12, z: 40 }, { x: 27, z: 43 }, { x: 10, z: 33 }], x, z, 7)) continue;
     acacia(L, x, z, r);
   }
+  // jardim: canteiro de flores à entrada
+  for (let k = 0; k < 30; k++) {
+    const x = P.jardim.x + Math.round((r() - 0.5) * 12);
+    const z = P.jardim.z + Math.round((r() - 0.5) * 6);
+    if (L.walkable(x, z) && L.top(x, z) === 4 && !L.vox.has(x, 4, z) && farFrom([P.jardim], x, z, 3.5)) tree(L, x, z, r, { h: 3, leaves: [0xff7aa8, 0xffd23f, 0xb8a0ff], fruit: undefined });
+  }
   // placa no centro
   sign(L, P.centro.x + 2, P.centro.z - 2);
   L.blockEdges();
@@ -734,16 +862,17 @@ export function buildWorld(api: WorldApi): Built {
     extras.add(f.group);
     tickers.push(f.tick);
   };
+  if (!regionById('numeros')!.unlock().open) fogRegion(P.numeros.x, P.numeros.z, 11);
   if (!regionById('ciencia')!.unlock().open) fogRegion(P.ciencia.x, 13, 11);
   if (!regionById('decisoes')!.unlock().open) fogRegion(P.decisoes.x + 3, 38, 12);
   if (lockedPal) fogRegion(P.palavras.x, P.palavras.z, 11);
   extras.add(flowers(L, flowerCells(L, r, 150, (x, z) => L.top(x, z) === 4), [0xffe14d, 0xff7aa8, 0xffffff], r));
 
-  type RId = 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
-  const last = [...store.data.visited].reverse().find((id) => id === 'palavras' || id === 'numeros' || id === 'ciencia' || id === 'decisoes') as RId | undefined;
+  type RId = 'jardim' | 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
+  const last = [...store.data.visited].reverse().find((id) => id === 'jardim' || id === 'palavras' || id === 'numeros' || id === 'ciencia' || id === 'decisoes') as RId | undefined;
   const start = last ? { x: P[last].x + 3, z: P[last].z + 3 } : { x: P.centro.x, z: P.centro.z + 3 };
 
-  const region = (id: 'numeros' | 'palavras' | 'ciencia' | 'decisoes', label: string): SpotDef => {
+  const region = (id: RId, label: string): SpotDef => {
     const reg = regionById(id);
     return {
       id, label, x: P[id].x, z: P[id].z,
@@ -754,9 +883,9 @@ export function buildWorld(api: WorldApi): Built {
   // a posição do ponto de paragem nas regiões escondidas fica à beira do nevoeiro
   return {
     land: L, extras, start, sky: 0x8fd6ff, camDist: 30,
-    spots: [region('numeros', 'Reino dos Números'), region('palavras', 'Floresta das Palavras'), region('ciencia', 'Vale da Ciência'), region('decisoes', 'Cidade das Decisões')],
+    spots: [region('jardim', 'Jardim dos Descobridores'), region('numeros', 'Reino dos Números'), region('palavras', 'Floresta das Palavras'), region('ciencia', 'Vale da Ciência'), region('decisoes', 'Cidade das Decisões')],
     tick: combine(tickers),
   };
 }
 
-export const BUILDERS: Record<SceneKey, (api: WorldApi) => Built> = { World: buildWorld, Numeros: buildNumeros, Palavras: buildPalavras, Ciencia: buildCiencia, Decisoes: buildDecisoes };
+export const BUILDERS: Record<SceneKey, (api: WorldApi) => Built> = { World: buildWorld, Numeros: buildNumeros, Palavras: buildPalavras, Ciencia: buildCiencia, Decisoes: buildDecisoes, Jardim: buildJardim };

@@ -22,7 +22,7 @@ export interface Shell {
 }
 
 const BACKDROP: Record<string, BackdropKind> = {
-  bridge: 'river', sequence: 'drums', share: 'orchard', syllables: 'forest', order: 'glade', choice: 'grove', classify: 'grove', budget: 'orchard',
+  bridge: 'river', sequence: 'drums', share: 'orchard', syllables: 'forest', order: 'glade', choice: 'grove', classify: 'grove', budget: 'orchard', world: 'glade',
 };
 
 export function createShell(def: MissionDef, rng: Rng, onExit: () => void): Shell {
