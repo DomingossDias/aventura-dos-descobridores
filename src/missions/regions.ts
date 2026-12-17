@@ -1,12 +1,13 @@
 import { store } from '../core/store';
 import { NUMEROS_MISSIONS, REGION_MEDAL as NUMEROS_MEDAL } from './content/numeros';
 import { PALAVRAS_MEDAL, PALAVRAS_MISSIONS } from './content/palavras';
+import { JARDIM_MEDAL, JARDIM_MISSIONS } from './content/jardim';
 import { CIENCIA_MEDAL, CIENCIA_MISSIONS } from './content/ciencia';
 import { DECISOES_MEDAL, DECISOES_MISSIONS } from './content/decisoes';
 import { MissionDef } from './types';
 
-export type RegionId = 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
-export type SceneKey = 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
+export type RegionId = 'jardim' | 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
+export type SceneKey = 'Jardim' | 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
 
 export interface RegionDef {
   id: RegionId;
@@ -23,6 +24,20 @@ export interface RegionDef {
 const doneIn = (ms: MissionDef[]) => ms.filter((m) => store.isDone(m.id)).length;
 
 export const REGIONS: RegionDef[] = [
+  {
+    id: 'jardim',
+    name: 'Jardim dos Descobridores',
+    scene: 'Jardim',
+    missions: JARDIM_MISSIONS,
+    medal: JARDIM_MEDAL,
+    skills: {
+      'jardim.contagem': 'Contar e associar número e quantidade (As Cenouras do Tito)',
+      'jardim.letras': 'Reconhecer letras e sons (As Letras Perdidas)',
+      'jardim.cores': 'Cores e formas (As Flores da Abelha)',
+      'jardim.ingles': 'Vocabulário de inglês com imagem e voz (O Amigo Sam)',
+    },
+    unlock: () => ({ open: true, hint: '' }),
+  },
   {
     id: 'numeros',
     name: 'Reino dos Números',
@@ -94,6 +109,14 @@ export const REGIONS: RegionDef[] = [
     },
   },
 ];
+
+/** O perfil dos 4–5 anos explora o Jardim (sem leitura); as outras regiões abrem quando um adulto passar o perfil para 6+. */
+const AGE_HINT = 'Esta aventura é para quando fores um pouco maior! Um adulto pode mudar a idade no escudo.';
+for (const r of REGIONS) {
+  if (r.id === 'jardim') continue;
+  const base = r.unlock;
+  r.unlock = () => (store.data.profile?.age === 'A' ? { open: false, hint: AGE_HINT } : base());
+}
 
 export const regionById = (id: string) => REGIONS.find((r) => r.id === id);
 export const allMissions = () => REGIONS.flatMap((r) => r.missions);

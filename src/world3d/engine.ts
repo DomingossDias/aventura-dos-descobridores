@@ -3,11 +3,20 @@ import { GIVERS } from '../art/npcs';
 import { audio } from '../audio/audio';
 import { store } from '../core/store';
 import { worldHasFocus } from '../ui/dom';
-import { Avatar3D, buildAvatar } from './avatar3d';
+import { makeRng, newSeed } from '../core/rng';
+import { QUEST_PLANS } from '../missions/generatorsJardim';
+import type { MissionDef } from '../missions/types';
+import { Avatar3D, buildAvatar, Emotion } from './avatar3d';
+import { buildBee, buildRabbit } from './critters';
+import { QuestHost, QuestRun } from './quests';
 import { findPath, nearestWalkable, P2 } from './land';
 import { Built, BUILDERS, SceneKey, SpotDef, WorldApi } from './maps';
 
-const WALK_SPEED = 8; // blocos por segundo
+const WALK_SPEED = 6.2; // blocos por segundo
+const RUN_SPEED = 9.5;
+/** Câmara de 3.ª pessoa próxima: fração da distância definida em cada mapa. */
+const CAM_SCALE = 0.46;
+const CAM_MIN = 3.4;
 const NEAR = 3.4;
 
 const isTouch = () => window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -26,7 +35,15 @@ export class World3D {
   private built: Built | null = null;
   private terrain: THREE.Mesh | null = null;
   private dynamic: THREE.Object3D[] = [];
-  private npcs: { av: Avatar3D; p: P2 }[] = [];
+  private npcs: { av: Avatar3D; p: P2; id: string; greeted: boolean }[] = [];
+  private quest: QuestRun | null = null;
+  private questBusy = false;
+  private joy = { x: 0, y: 0, m: 0 };
+  private joyId = -1;
+  private joyEl!: HTMLElement;
+  private knob!: HTMLElement;
+  private actBtn!: HTMLButtonElement;
+  private camD = 12;
   private beacons: { g: THREE.Group; ph: number; spot: SpotDef }[] = [];
   private clouds: THREE.Group[] = [];
   private bursts: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
@@ -36,7 +53,7 @@ export class World3D {
   private path: P2[] = [];
   private pending: SpotDef | null = null;
   private yaw = 0.7;
-  private pitch = 0.86;
+  private pitch = 0.7;
   private zoom = 1;
   private cam = new THREE.Vector3();
   private keys = new Set<string>();
@@ -90,8 +107,17 @@ export class World3D {
     };
     const rotBox = document.createElement('div');
     rotBox.className = 'world-rotbox';
-    rotBox.append(rot(-1, 'Rodar a câmara para a esquerda', '⟲'), rot(1, 'Rodar a câmara para a direita', '⟳'));
-    this.ui.append(this.labelBox, this.hint, rotBox);
+    const zoomBtn = (k: number, label: string, txt: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'world-rot';
+      b.setAttribute('aria-label', label);
+      b.textContent = txt;
+      b.addEventListener('click', () => (this.zoom = Math.min(1.9, Math.max(0.6, this.zoom * k))));
+      return b;
+    };
+    rotBox.append(rot(-1, 'Rodar a câmara para a esquerda', '⟲'), rot(1, 'Rodar a câmara para a direita', '⟳'), zoomBtn(0.8, 'Aproximar a câmara', '＋'), zoomBtn(1.25, 'Afastar a câmara', '－'));
+    this.ui.append(this.labelBox, this.hint, rotBox, this.buildTouchControls());
     host.append(this.ui);
 
     new ResizeObserver(() => this.resize()).observe(host);
@@ -126,15 +152,16 @@ export class World3D {
 
     // personagens que dão as missões
     for (const s of b.spots) {
-      if (!s.npc || !GIVERS[s.npc] || !s.npcAt) continue;
-      const av = buildAvatar(GIVERS[s.npc]);
+      if (!s.npc || !s.npcAt) continue;
+      const av = s.npc === 'Tito' ? buildRabbit() : s.npc === 'Zumbi' ? buildBee() : GIVERS[s.npc] ? buildAvatar(GIVERS[s.npc]) : null;
+      if (!av) continue;
       av.group.position.set(s.npcAt.x + 0.5, L.top(Math.floor(s.npcAt.x), Math.floor(s.npcAt.z)), s.npcAt.z + 0.5);
       av.group.rotation.y = Math.atan2(s.x - s.npcAt.x, s.z - s.npcAt.z);
       this.shadows(av.group);
       L.block(Math.floor(s.npcAt.x), Math.floor(s.npcAt.z));
       this.scene.add(av.group);
       this.dynamic.push(av.group);
-      this.npcs.push({ av, p: s.npcAt });
+      this.npcs.push({ av, p: s.npcAt, id: s.id, greeted: false });
     }
 
     // marcadores das missões (diamante + feixe + chão dourado)
@@ -183,7 +210,8 @@ export class World3D {
     const st = nearestWalkable(L, Math.floor(b.start.x), Math.floor(b.start.z)) ?? b.start;
     this.p = { x: st.x + 0.5, z: st.z + 0.5, y: L.top(Math.floor(st.x), Math.floor(st.z)), h: L.top(Math.floor(st.x), Math.floor(st.z)), face: Math.PI * 0.15, speed: 0 };
     if (this.player) this.player.group.position.set(this.p.x, this.p.y, this.p.z);
-    this.cam.set(this.p.x, this.p.y + 1.2, this.p.z);
+    this.cam.set(this.p.x, this.p.y + 1.6, this.p.z);
+    this.camD = b.camDist * CAM_SCALE * this.zoom;
     this.path = [];
     this.pending = null;
     this.buildLabels();
@@ -209,6 +237,9 @@ export class World3D {
         else mat?.dispose?.();
       });
     }
+    this.quest?.dispose();
+    this.quest = null;
+    this.questBusy = false;
     this.dynamic = [];
     this.npcs = [];
     this.beacons = [];
@@ -291,7 +322,7 @@ export class World3D {
       if (!p.moved && Math.hypot(dx, dy) < 8) return;
       p.moved = true;
       this.yaw -= dx * 0.006;
-      this.pitch = Math.min(1.18, Math.max(0.55, this.pitch + dy * 0.003));
+      this.pitch = Math.min(1.18, Math.max(0.3, this.pitch + dy * 0.003));
       p.x = e.clientX;
       p.y = e.clientY;
     });
@@ -305,7 +336,7 @@ export class World3D {
     el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      this.zoom = Math.min(1.5, Math.max(0.65, this.zoom * (e.deltaY > 0 ? 1.08 : 0.92)));
+      this.zoom = Math.min(1.9, Math.max(0.6, this.zoom * (e.deltaY > 0 ? 1.08 : 0.92)));
     }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
@@ -318,13 +349,24 @@ export class World3D {
         e.preventDefault();
       } else if (k === 'KeyQ') this.yaw -= 0.4;
       else if (k === 'KeyE') this.yaw += 0.4;
+      else if (k === 'ShiftLeft' || k === 'ShiftRight') this.keys.add('Shift');
       else if ((k === 'Enter' || k === 'Space') && tag !== 'BUTTON') {
         e.preventDefault();
-        this.activateNearest();
+        if (this.near || k === 'Enter') this.activateNearest();
+        else this.jump();
       }
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code.startsWith('Shift')) this.keys.delete('Shift');
+    });
+    // se a janela perde o foco, nada de ficar a andar sozinho
+    const stopAll = () => {
+      this.keys.clear();
+      this.joyRelease();
+    };
+    window.addEventListener('blur', stopAll);
+    document.addEventListener('visibilitychange', () => document.hidden && stopAll());
   }
 
   private groundClick(cx: number, cy: number) {
@@ -441,15 +483,24 @@ export class World3D {
     const L = b.land;
     const p = this.p;
 
-    // teclado (relativo à câmara)
+    // teclado e joystick (relativos à câmara)
     const free = worldHasFocus();
     const k = this.keys;
     let ix = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0);
     let iz = (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0) - (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0);
+    let mag = 1;
+    let run = k.has('Shift');
+    if (!ix && !iz && this.joy.m > 0) {
+      ix = this.joy.x;
+      iz = this.joy.y;
+      mag = this.joy.m;
+      run = this.joy.m > 0.88;
+    }
     if (!free) ix = iz = 0;
     let moving = false;
     let mx = 0;
     let mz = 0;
+    const spd = (run ? RUN_SPEED : WALK_SPEED) * (run ? 1 : Math.max(0.45, mag));
     if (ix || iz) {
       this.path = [];
       this.pending = null;
@@ -460,8 +511,8 @@ export class World3D {
       mx = fx * iz + rx * ix;
       mz = fz * iz + rz * ix;
       const len = Math.hypot(mx, mz) || 1;
-      mx = (mx / len) * WALK_SPEED * dt;
-      mz = (mz / len) * WALK_SPEED * dt;
+      mx = (mx / len) * spd * dt;
+      mz = (mz / len) * spd * dt;
       if (L.stand(p.x + mx, p.z, p.h)) p.x += mx;
       if (L.stand(p.x, p.z + mz, p.h)) p.z += mz;
       moving = true;
@@ -470,7 +521,7 @@ export class World3D {
       const dx = w.x - p.x;
       const dz = w.z - p.z;
       const d = Math.hypot(dx, dz);
-      const step = WALK_SPEED * dt;
+      const step = WALK_SPEED * 1.1 * dt;
       if (d <= step) {
         p.x = w.x;
         p.z = w.z;
@@ -491,7 +542,7 @@ export class World3D {
       da = Math.atan2(Math.sin(da), Math.cos(da));
       p.face += da * Math.min(1, dt * 14);
     }
-    p.speed += ((moving ? 1 : 0) - p.speed) * Math.min(1, dt * 10);
+    p.speed += ((moving ? (run ? 1.5 : Math.max(0.55, Math.min(1, mag))) : 0) - p.speed) * Math.min(1, dt * 10);
     if (this.player) {
       this.player.group.position.set(p.x, p.y, p.z);
       this.player.group.rotation.y = p.face;
@@ -503,8 +554,16 @@ export class World3D {
       n.av.animate(this.t + n.p.x, 0);
       const dx = p.x - n.av.group.position.x;
       const dz = p.z - n.av.group.position.z;
-      if (Math.hypot(dx, dz) < 7) n.av.group.rotation.y = Math.atan2(dx, dz);
+      const d = Math.hypot(dx, dz);
+      if (d < 7) n.av.group.rotation.y = Math.atan2(dx, dz);
+      // quem dá a missão repara na criança e acena
+      if (d < 7.5 && !n.greeted) {
+        n.greeted = true;
+        n.av.wave(2.2);
+        n.av.setEmotion('happy', 2.4);
+      } else if (d > 14) n.greeted = false;
     }
+    this.quest?.tick(this.t, dt, p.x, p.z);
     for (const bc of this.beacons) {
       const gem = bc.g.children[0];
       gem.position.y = 2.7 + Math.sin(this.t * 2 + bc.ph) * 0.25;
@@ -541,20 +600,220 @@ export class World3D {
     }
     if (near !== this.near) {
       this.near = near;
-      this.hint.hidden = !near;
+      this.hint.hidden = !near || isTouch();
+      this.actBtn.hidden = !near || !isTouch();
       if (near) this.hint.textContent = isTouch() ? 'Toca aqui para entrar' : 'Prime Enter ou clica aqui';
     }
+  }
+
+  /* ------------------------------ controlos táteis ------------------------------ */
+
+  /** Joystick virtual (em baixo à esquerda) + botões de interagir e saltar (à direita). */
+  private buildTouchControls(): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'touch-controls';
+    const show = isTouch() || location.search.includes('touch');
+    wrap.hidden = !show;
+    const joy = document.createElement('div');
+    joy.className = 'joy';
+    joy.setAttribute('role', 'application');
+    joy.setAttribute('aria-label', 'Joystick: arrasta para andar');
+    const base = document.createElement('div');
+    base.className = 'joy-base';
+    const arrow = document.createElement('div');
+    arrow.className = 'joy-arrow';
+    const knob = document.createElement('div');
+    knob.className = 'joy-knob';
+    const hintEl = document.createElement('div');
+    hintEl.className = 'joy-hint';
+    hintEl.textContent = 'Arrasta';
+    base.append(arrow, knob);
+    joy.append(base, hintEl);
+    this.joyEl = joy;
+    this.knob = knob;
+    const R = 52;
+    const move = (e: PointerEvent) => {
+      const r = base.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2);
+      let dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy);
+      if (len > R) {
+        dx = (dx / len) * R;
+        dy = (dy / len) * R;
+      }
+      const dead = 0.12;
+      const m = Math.min(1, len / R);
+      const eff = m < dead ? 0 : (m - dead) / (1 - dead);
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      arrow.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
+      arrow.style.opacity = eff ? '1' : '0';
+      const n = Math.max(Math.hypot(dx, dy), 1e-6);
+      this.joy = eff ? { x: dx / n, y: -dy / n, m: eff } : { x: 0, y: 0, m: 0 };
+    };
+    joy.addEventListener('pointerdown', (e) => {
+      if (this.joyId !== -1) return;
+      e.preventDefault();
+      audio.unlock();
+      this.joyId = e.pointerId;
+      try {
+        joy.setPointerCapture(this.joyId);
+      } catch {
+        /* toque sintético: segue sem captura */
+      }
+      joy.classList.add('active');
+      hintEl.hidden = true;
+      move(e);
+    });
+    joy.addEventListener('pointermove', (e) => {
+      if (e.pointerId === this.joyId) {
+        e.preventDefault();
+        move(e);
+      }
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== this.joyId) return;
+      this.joyRelease();
+    };
+    joy.addEventListener('pointerup', end);
+    joy.addEventListener('pointercancel', end);
+    joy.addEventListener('lostpointercapture', end);
+
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'btn-act';
+    act.setAttribute('aria-label', 'Interagir');
+    act.textContent = '✋';
+    act.hidden = true;
+    act.addEventListener('click', () => {
+      audio.unlock();
+      this.activateNearest();
+    });
+    this.actBtn = act;
+    const jump = document.createElement('button');
+    jump.type = 'button';
+    jump.className = 'btn-jump';
+    jump.setAttribute('aria-label', 'Saltar');
+    jump.textContent = '⤒';
+    jump.addEventListener('click', () => {
+      audio.unlock();
+      this.jump();
+    });
+    wrap.append(joy, jump, act);
+    return wrap;
+  }
+
+  /** Larga o joystick: a personagem pára de imediato. */
+  private joyRelease() {
+    this.joy = { x: 0, y: 0, m: 0 };
+    this.joyId = -1;
+    if (this.knob) {
+      this.knob.style.transform = '';
+      this.joyEl.classList.remove('active');
+      (this.joyEl.querySelector('.joy-arrow') as HTMLElement).style.opacity = '0';
+    }
+  }
+
+  jump() {
+    if (!this.player || !this.running) return;
+    this.player.jump();
+    audio.play('pop');
+  }
+
+  emote(e: Emotion, secs = 1.6) {
+    this.player?.setEmotion(e, secs);
+  }
+
+  /* ------------------------------ missões dentro do mundo ------------------------------ */
+
+  /** Toque na personagem de uma missão «world»: começa, repete o pedido ou recebe a entrega. */
+  async questInteract(def: MissionDef) {
+    if (this.questBusy || !this.built) return;
+    if (this.quest && this.quest.def.id === def.id) {
+      this.quest.interact();
+      return;
+    }
+    const spot = this.built.spots.find((x) => x.id === def.id);
+    if (!spot?.npcAt) return;
+    this.questBusy = true;
+    this.quest?.dispose();
+    this.quest = null;
+    this.player?.setEmotion('curious', 1.2);
+    await this.api.talk(def.giver, def.intro);
+    const gen = QUEST_PLANS[def.id];
+    const age = store.data.profile?.age ?? 'A';
+    if (!gen || !this.built) {
+      this.questBusy = false;
+      return;
+    }
+    const plan = gen(age, store.skill(def.skill).level, makeRng(newSeed()));
+    const L = this.built.land;
+    const npcCell = { x: Math.floor(spot.npcAt.x), z: Math.floor(spot.npcAt.z) };
+    const npc = this.npcs.find((n) => n.id === def.id);
+    const host: QuestHost = {
+      scene: this.scene,
+      land: L,
+      hudRoot: this.ui,
+      npc: npcCell,
+      avoid: () => [{ x: Math.floor(this.p.x), z: Math.floor(this.p.z) }, ...this.built!.spots.map((x) => ({ x: x.x, z: x.z })), ...this.npcs.map((n) => ({ x: Math.floor(n.p.x), z: Math.floor(n.p.z) }))],
+      playerEmote: (e, s) => this.player?.setEmotion(e, s),
+      playerJump: () => this.player?.jump(),
+      npcEmote: (e, s) => npc?.av.setEmotion(e, s),
+      npcJump: () => npc?.av.jump(),
+      burst: (x, y, z) => this.burst(x, y, z),
+      finish: (mistakes) => {
+        this.quest?.dispose();
+        this.quest = null;
+        this.api.questFinished(def, mistakes);
+      },
+    };
+    this.quest = new QuestRun(host, def, plan);
+    this.quest.start();
+    this.questBusy = false;
+  }
+
+  /** Só para testes e capturas (ativo com ?debug3d). */
+  debugState() {
+    return {
+      x: this.p.x,
+      z: this.p.z,
+      joy: { ...this.joy },
+      yaw: this.yaw,
+      camD: this.camD,
+      quest: this.quest ? { ready: this.quest.ready, goal: this.quest.goal.caption, items: this.debugItems() } : null,
+    };
+  }
+  private debugItems() {
+    return ((this.quest as unknown as { items: { cell: P2; spec: { right: boolean } }[] }).items ?? []).map((i) => ({ x: i.cell.x + 0.5, z: i.cell.z + 0.5, right: i.spec.right }));
+  }
+  teleport(x: number, z: number) {
+    this.p.x = x;
+    this.p.z = z;
+    this.path = [];
   }
 
   private frame(force = false) {
     if (!this.built) return;
     const p = this.p;
-    const target = new THREE.Vector3(p.x, p.y + 1.2, p.z);
-    this.cam.lerp(target, force ? 1 : 0.12);
+    const target = new THREE.Vector3(p.x, p.y + 1.7, p.z);
+    this.cam.lerp(target, force ? 1 : 0.14);
     const asp = this.camera.aspect;
-    const dist = this.built.camDist * this.zoom * (asp < 1.3 ? Math.min(1.7, 1.3 / asp) : 1);
+    const base = this.built.camDist * CAM_SCALE * this.zoom * (asp < 1.3 ? Math.min(1.45, 1.3 / asp) : 1);
     const cp = Math.cos(this.pitch);
-    this.camera.position.set(this.cam.x + Math.sin(this.yaw) * cp * dist, this.cam.y + Math.sin(this.pitch) * dist, this.cam.z + Math.cos(this.yaw) * cp * dist);
+    const dx = Math.sin(this.yaw) * cp;
+    const dy = Math.sin(this.pitch);
+    const dz = Math.cos(this.yaw) * cp;
+    // se há um bloco (árvore, parede) entre a câmara e a personagem, aproxima a câmara em vez de a tapar
+    let want = base;
+    const vox = this.built.land.vox;
+    for (let k = 0.12; k <= 1.001; k += 0.04) {
+      if (vox.has(Math.floor(this.cam.x + dx * base * k), Math.floor(this.cam.y + dy * base * k), Math.floor(this.cam.z + dz * base * k))) {
+        want = Math.max(CAM_MIN, base * (k - 0.1));
+        break;
+      }
+    }
+    this.camD += (want - this.camD) * (force ? 1 : want < this.camD ? 0.3 : 0.06);
+    const dist = this.camD;
+    this.camera.position.set(this.cam.x + dx * dist, this.cam.y + dy * dist, this.cam.z + dz * dist);
     this.camera.lookAt(this.cam);
     this.sun.position.set(this.cam.x - 22, this.cam.y + 34, this.cam.z + 16);
     this.sun.target.position.copy(this.cam);

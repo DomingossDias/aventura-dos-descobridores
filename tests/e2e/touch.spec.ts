@@ -5,7 +5,7 @@ test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 }
 
 test('no telemóvel entra-se numa missão tocando na dica (sem Enter)', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('aventura-descobridores:save', JSON.stringify({
-    v: 1, profile: { name: 'Sol', age: 'A', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
+    v: 1, profile: { name: 'Sol', age: 'B', avatar: { skin: 3, hairStyle: 3, hairColor: 0, outfit: 1, accessory: 1 } },
     missions: { 'numeros-ponte': { done: true, stars: 3, attempts: 1 }, 'numeros-tambores': { done: true, stars: 3, attempts: 1 } },
     inventory: [], medals: [], skills: {}, stats: {}, visited: ['intro', 'numeros', 'aviso-palavras'],
     settings: { music: false, sfx: false, narration: false, bigText: false, pin: null } })));
@@ -17,11 +17,11 @@ test('no telemóvel entra-se numa missão tocando na dica (sem Enter)', async ({
   await page.waitForSelector('.hud-title:has-text("Floresta das Palavras")', { timeout: 25000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'test-results/shots/touch-hint.png' });
-  // o avatar começa junto à fogueira: aparece a dica, que se TOCA (não há Enter)
-  const hint = page.locator('.world-hint');
-  await expect(hint).toBeVisible();
-  await expect(hint).toHaveText('Toca aqui para entrar');
-  await hint.tap();
+  // o avatar começa junto à fogueira: aparece o botão de mão (✋), que se TOCA (não há Enter)
+  const act = page.getByRole('button', { name: 'Interagir' });
+  await expect(act).toBeVisible();
+  await expect(page.locator('.world-hint')).toBeHidden();
+  await act.tap();
   await page.waitForSelector('.dlg-card', { timeout: 15000 });
   expect(await page.locator('.dlg-card').innerText()).toMatch(/Kiala|Avó|Tio/);
 });

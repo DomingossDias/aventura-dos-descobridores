@@ -185,10 +185,10 @@ export const bridgeEngine: Engine = async ({ def, shell, level, record }) => {
   let mistakes = 0;
   for (let r = 0; r < def.rounds; r++) {
     shell.setProgress(r, def.rounds);
-    const age = store.data.profile?.age ?? 'A';
+    const age = store.data.profile?.age ?? 'B';
     // 6–8 anos: nunca passa da fase prática (sem divisões abstratas nem pregos)
-    const lv = age === 'A' ? Math.min(level(), 3) : level();
-    const handsOn = age === 'A' ? lv <= 3 : lv <= 2;
+    const lv = age !== 'C' ? Math.min(level(), 3) : level();
+    const handsOn = age !== 'C' ? lv <= 3 : lv <= 2;
     const round = genBridgeRound(lv, shell.rng);
     shell.stage.replaceChildren();
     const { root, layer, unit } = buildRiver(round);

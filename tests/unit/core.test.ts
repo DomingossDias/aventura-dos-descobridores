@@ -3,9 +3,10 @@ import { MAX_LEVEL, MIN_LEVEL, newSkill, recordAnswer, starsFor } from '../../sr
 import { emptySave, parseSave, SAVE_KEY, writeSave, loadSave } from '../../src/core/save';
 
 describe('dificuldade adaptativa', () => {
-  it('perfil A começa no nível 1 e B no 3', () => {
+  it('perfil A começa no nível 1, B no 2 e C no 3', () => {
     expect(newSkill('A').level).toBe(1);
-    expect(newSkill('B').level).toBe(3);
+    expect(newSkill('B').level).toBe(2);
+    expect(newSkill('C').level).toBe(3);
   });
   it('sobe depois de 4 respostas certas seguidas', () => {
     let s = newSkill('A');
@@ -16,7 +17,7 @@ describe('dificuldade adaptativa', () => {
     expect(s.recent).toEqual([]);
   });
   it('desce com falhas repetidas, mas nunca abaixo de 1', () => {
-    let s = newSkill('B');
+    let s = newSkill('C');
     for (let i = 0; i < 3; i++) s = recordAnswer(s, false);
     expect(s.level).toBe(2);
     let a = newSkill('A');
@@ -29,7 +30,7 @@ describe('dificuldade adaptativa', () => {
     expect(s.level).toBe(MAX_LEVEL);
   });
   it('um erro isolado não muda o nível', () => {
-    let s = newSkill('B');
+    let s = newSkill('C');
     s = recordAnswer(s, true);
     s = recordAnswer(s, false);
     s = recordAnswer(s, true);
