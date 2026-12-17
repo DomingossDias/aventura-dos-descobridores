@@ -83,7 +83,20 @@ class Store {
   }
 
   totalStars() {
-    return Object.values(this.data.missions).reduce((n, m) => n + m.stars, 0);
+    const arena = Object.values(this.data.arcade).reduce((n, a) => n + Object.values(a.stars).reduce((x, y) => x + y, 0), 0);
+    return Object.values(this.data.missions).reduce((n, m) => n + m.stars, 0) + arena;
+  }
+
+  arcade(mode: string) {
+    return this.data.arcade[mode] ?? { best: 0, stars: {} };
+  }
+
+  /** Regista um nível da Arena vencido (guarda o melhor resultado). */
+  arcadeWin(mode: string, level: number, stars: number) {
+    const a = (this.data.arcade[mode] ??= { best: 0, stars: {} });
+    a.best = Math.max(a.best, level);
+    a.stars[level] = Math.max(a.stars[level] ?? 0, stars);
+    this.commit();
   }
 
   isDone(id: string) {

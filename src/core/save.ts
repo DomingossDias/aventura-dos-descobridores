@@ -28,6 +28,8 @@ export interface SaveData {
   skills: Record<string, SkillState>;
   stats: Record<string, SkillStats>;
   visited: string[];
+  /** Arena dos Desafios: nível mais alto vencido e estrelas por nível, por modo */
+  arcade: Record<string, { best: number; stars: Record<string, number> }>;
   settings: { music: boolean; sfx: boolean; narration: boolean; bigText: boolean; pin: string | null };
 }
 
@@ -43,6 +45,7 @@ export function emptySave(): SaveData {
     skills: {},
     stats: {},
     visited: [],
+    arcade: {},
     settings: { music: true, sfx: true, narration: false, bigText: false, pin: null },
   };
 }
@@ -68,6 +71,7 @@ export function parseSave(raw: string | null): SaveData {
       skills: d.skills ?? {},
       stats: d.stats ?? {},
       visited: Array.isArray(d.visited) ? d.visited : [],
+      arcade: d.arcade && typeof d.arcade === 'object' ? d.arcade : {},
     };
   } catch {
     return emptySave();

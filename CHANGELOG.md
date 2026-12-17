@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — 2026-12-17
+### Novo: Arena dos Desafios (jogos de ação com níveis)
+- Botão do comando no HUD abre a Arena, com 3 jogos e **30 níveis cada** (desbloqueio nível a nível, 1–3 estrelas por nível, desafio especial a cada 5 níveis).
+- **Zumbis de Números**: zumbis com números (ou contas) caminham para ti; tocas só nos certos (pares, ímpares, maiores que, múltiplos, contas com resultado X, primos, quadrados perfeitos). Os zumbis desfazem-se em estrelas, sem violência.
+- **Corrida dos Números**: corres por 3 pistas; evitas ou apanhas os números pedidos, e a velocidade aumenta.
+- **Safari de Descobertas**: encontrar todos os animais selvagens, da quinta, planetas, formas ou vogais entre distrações em movimento.
+- O **cenário muda a cada 3 níveis** (Savana, Floresta, Praia, Deserto, Cidade, Montanha de Gelo, Espaço). Vidas, combos, tremor de ecrã e sons dão emoção; o perfil A (4–5) tem mais vidas, jogo mais lento, regras só com imagem e voz.
+- A dificuldade depende da idade: A fica em números fáceis, C chega a primos e quadrados.
+- Estrelas da Arena contam no total do HUD. Saves antigos migram sozinhos (campo `arcade`).
+
 ## 0.4.0 — 2026-12-17
 ### Novo
 - **Jardim dos Descobridores** para os 4–5 anos, jogável sem saber ler: 4 missões dentro do mundo 3D (As Cenouras do Tito, As Letras Perdidas, As Flores da Abelha, O Amigo Sam), com personagens, pedidos por voz e objetos para recolher.
