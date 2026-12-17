@@ -59,6 +59,7 @@ export const UI_ICONS = {
   speak: ui('<path d="M6 24 H16 L30 12 V52 L16 40 H6Z" fill="currentColor"/><path d="M42 24 Q48 32 42 40"/>'),
   list: ui('<path d="M20 16 H56M20 32 H56M20 48 H56"/><circle cx="8" cy="16" r="2" fill="currentColor"/><circle cx="8" cy="32" r="2" fill="currentColor"/><circle cx="8" cy="48" r="2" fill="currentColor"/>'),
   swap: ui('<path d="M10 22 H50 L42 12M54 42 H14 L22 52"/>'),
+  arena: ui('<rect x="6" y="20" width="52" height="30" rx="14"/><path d="M20 28 V42M13 35 H27"/><circle cx="43" cy="31" r="3" fill="currentColor"/><circle cx="50" cy="39" r="3" fill="currentColor"/>'),
   close: ui('<path d="M14 14 L50 50M50 14 L14 50"/>'),
 };
 

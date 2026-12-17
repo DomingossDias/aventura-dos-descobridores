@@ -3,7 +3,8 @@
 Jogo educativo de aventura e exploração para crianças dos 4 aos 12 anos, em português (com referências a Angola).
 Corre no navegador, sem conta, sem anúncios, sem recolha de dados: o progresso fica só no dispositivo (localStorage).
 
-## Estado (versão 0.4)
+## Estado (versão 0.5)
+- Novo na 0.5: **Arena dos Desafios** (zumbis de números, corrida dos números e safari, 30 níveis cada, cenários que mudam). Ver `CHANGELOG.md`.
 - Novo na 0.4: **Jardim dos Descobridores** (4–5 anos, sem ler, 4 missões no mundo 3D), três perfis etários, joystick virtual e botão ✋ no telemóvel, câmara mais próxima e emoções da personagem. Ver `CHANGELOG.md` e `docs/game-design.md`.
 - Feito: ecrã inicial, avatar, mapa-mundo em 3D, estrelas, inventário, medalhas por região, dificuldade adaptativa (perfis 4–5, 6–8 e 9–12), área dos pais com PIN, modo offline (PWA) e as **quatro regiões**, cada uma com 3 missões:
   - **Reino dos Números**: A Ponte, O Ritmo dos Tambores, A Colheita do Baobá.
