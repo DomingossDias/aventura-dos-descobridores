@@ -14,6 +14,7 @@ import { showAvatarCreator } from './ui/avatarCreator';
 import { showHud } from './ui/hud';
 import { applySettings } from './ui/settings';
 import { showTitle } from './ui/title';
+import { showArenaMenu } from './arcade/screens';
 import type { World3D } from './world3d';
 import type { SceneKey as RegionScene } from './missions/regions';
 import type { WorldApi } from './world3d';
@@ -89,11 +90,20 @@ function placesOf(kind: 'world' | 'region', regionId = '') {
     : (regionById(regionId)?.missions ?? []).map((m) => ({ id: m.id, label: m.title }));
 }
 
+let lastRegion: string | null = null;
+
+/** A Arena dos Desafios: jogos de ação com níveis. Ao sair volta ao sítio onde estava. */
+function enterArena() {
+  showGame(false);
+  showArenaMenu(() => (lastRegion ? void enterRegion(lastRegion) : void enterWorld()));
+}
+
 function currentExplore() {
   return game;
 }
 
 async function enterWorld() {
+  lastRegion = null;
   await openScene('World');
   showHud({
     backLabel: 'Voltar ao início',
@@ -101,6 +111,7 @@ async function enterWorld() {
     title: 'Mapa-mundo',
     places: placesOf('world'),
     goTo: (id) => currentExplore()?.goTo(id),
+    onArena: enterArena,
   });
   if (!store.data.visited.includes('intro')) {
     store.visit('intro');
@@ -127,6 +138,7 @@ async function enterWorld() {
 async function enterRegion(id: string) {
   const reg = regionById(id);
   if (!reg) return;
+  lastRegion = id;
   await openScene(reg.scene);
   showHud({
     backLabel: 'Voltar ao mapa',
@@ -134,6 +146,7 @@ async function enterRegion(id: string) {
     title: reg.name,
     places: placesOf('region', id),
     goTo: (mid) => currentExplore()?.goTo(mid),
+    onArena: enterArena,
   });
   if (id === 'jardim' && !store.data.visited.includes('aviso-jardim')) {
     store.visit('aviso-jardim');

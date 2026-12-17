@@ -10,6 +10,7 @@ export interface HudOptions {
   title: string;
   places: { id: string; label: string; locked?: boolean }[];
   goTo: (id: string) => void;
+  onArena?: () => void;
 }
 
 export function showHud(o: HudOptions) {
@@ -60,7 +61,7 @@ export function showHud(o: HudOptions) {
       h('div', { class: 'hud-left' }, iconButton('back', o.backLabel, o.onBack), h('div', { class: 'hud-title' }, o.title)),
       h('div', { class: 'hud-right' },
         h('div', { class: 'star-count', 'aria-label': 'Estrelas ganhas' }, fromHTML(ITEM_ICONS.estrela, 'star-ico'), starsEl),
-        travel, iconButton('bag', 'Saco de objetos', openInventory), musicBtn, soundBtn, iconButton('parents', 'Área dos pais', openParents)),
+        travel, o.onArena ? iconButton('arena', 'Arena dos Desafios', o.onArena, 'icon-btn arena-btn') : null, iconButton('bag', 'Saco de objetos', openInventory), musicBtn, soundBtn, iconButton('parents', 'Área dos pais', openParents)),
     ),
     rotate,
   );

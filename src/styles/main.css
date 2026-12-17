@@ -439,3 +439,55 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .qb-cap:empty { display: none; }
 .qb-listen { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 0; background: var(--sky); color: #fff; font-size: 1.5rem; box-shadow: 0 4px 0 #2563c4; }
 @media (max-height: 520px) { .quest-bar { top: 3.6rem; } .qb-glyph { width: 48px; height: 48px; } .qb-num { font-size: 1.5rem; } }
+
+/* ---------- Arena dos Desafios ---------- */
+.arena-btn { background: var(--berry); color: #fff; }
+.arena-menu { background: linear-gradient(180deg, #2b2e6b, #4b3a9a 60%, #6b4fc0); color: #fff; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 14px 14px; gap: 0.6rem; overflow-y: auto; }
+.arena-menu-top { display: flex; align-items: center; gap: 0.8rem; }
+.arena-menu-top h2 { font-family: var(--font-title); margin: 0; flex: 1; font-size: 1.7rem; }
+.arena-total { display: flex; align-items: center; gap: 0.3rem; font-weight: 800; background: rgba(255,255,255,0.18); border-radius: 999px; padding: 0.2rem 0.8rem; }
+.arena-total .star-ico { width: 26px; height: 26px; }
+.arena-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.arena-tab { border: 3px solid transparent; border-radius: 20px; background: rgba(255,255,255,0.14); color: #fff; padding: 0.5rem; min-height: 78px; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; font: inherit; cursor: pointer; }
+.arena-tab.on { background: #fff; color: var(--ink); border-color: var(--sun); box-shadow: var(--shadow); }
+.arena-tab-ico { font-size: 1.8rem; line-height: 1; }
+.arena-tab-name { font-family: var(--font-title); font-weight: 800; font-size: 0.95rem; text-align: center; }
+.arena-tab-lv { font-size: 0.78rem; opacity: 0.8; }
+.arena-blurb { margin: 0; text-align: center; font-weight: 700; }
+.arena-groups { display: flex; flex-direction: column; gap: 0.7rem; padding-bottom: 1rem; }
+.arena-group.far { opacity: 0.55; }
+.arena-theme { font-family: var(--font-title); font-weight: 800; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.4rem; }
+.arena-theme-ico { font-size: 1.5rem; }
+.arena-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.arena-lv { min-height: 64px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.25); }
+.arena-lv .lv-n { font-family: var(--font-title); font-weight: 800; font-size: 1.5rem; line-height: 1; }
+.arena-lv .lv-s { color: #e29a0a; font-size: 0.9rem; min-height: 1em; }
+.arena-lv.next { outline: 4px solid var(--sun); animation: pulse 1.4s infinite; }
+.arena-lv.special { background: #ffe9a8; }
+.arena-lv.locked { background: rgba(255,255,255,0.25); color: #fff; box-shadow: none; cursor: default; }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+.arena-screen { display: flex; flex-direction: column; background: #1b2a41; color: #fff; padding: max(8px, env(safe-area-inset-top)) 10px 8px; gap: 0.4rem; }
+.arena-top { display: flex; align-items: center; gap: 0.5rem 0.6rem; flex-wrap: wrap; }
+.arena-title { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.arena-title small { opacity: 0.8; }
+.arena-prog { flex: 1 1 120px; display: flex; align-items: center; gap: 0.5rem; min-width: 80px; }
+.arena-bar { flex: 1; height: 14px; border-radius: 999px; background: rgba(255,255,255,0.25); overflow: hidden; }
+.arena-bar-fill { display: block; height: 100%; width: 0; background: var(--sun); transition: width 0.25s; }
+.arena-count { font-weight: 800; min-width: 3.2em; }
+.arena-hearts { display: flex; gap: 2px; font-size: 1.3rem; }
+.arena-hearts .lost { opacity: 0.6; }
+.arena-banner { flex: 1 1 300px; order: 5; display: flex; align-items: center; justify-content: center; gap: 0.7rem; background: #fffaf0; color: var(--ink); border-radius: 18px; padding: 0.3rem 0.9rem; }
+.arena-badge { font-family: var(--font-title); font-weight: 800; font-size: 2rem; min-width: 2.2em; text-align: center; background: var(--sun); border-radius: 14px; padding: 0 0.4rem; color: var(--ink); }
+.arena-rule { font-family: var(--font-title); font-weight: 800; font-size: 1.2rem; }
+.arena-field { position: relative; flex: 1; min-height: 0; touch-action: none; user-select: none; }
+.arena-canvas { position: absolute; border-radius: 18px; touch-action: none; }
+.arena-say { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; max-width: 92%; text-align: center; font-weight: 800; background: rgba(0,0,0,0.6); border-radius: 999px; padding: 0.25rem 0.9rem; pointer-events: none; }
+.arena-say:empty { display: none; }
+.arena-say.soft { color: #ffd0d8; }
+.arena-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 16, 40, 0.65); padding: 12px; overflow-y: auto; }
+.arena-overlay.on { display: flex; }
+.arena-card { color: var(--ink); max-height: 100%; }
+.arena-intro-rule { display: flex; align-items: center; gap: 0.7rem; font-family: var(--font-title); font-weight: 800; font-size: 1.3rem; }
+.arena-new { font-weight: 800; color: var(--violet); margin: 0; }
+.arena-intro-theme, .arena-lives-note { margin: 0; font-weight: 700; }
+@media (max-height: 560px) { .arena-banner { padding: 0.1rem 0.6rem; } .arena-badge { font-size: 1.5rem; } .arena-rule { font-size: 1rem; } .arena-card { padding: 0.8rem 1.2rem; gap: 0.4rem; } .arena-card h2 { font-size: 1.7rem; } }

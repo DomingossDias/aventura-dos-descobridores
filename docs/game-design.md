@@ -21,3 +21,6 @@ Estrelas por missão, inventário de objetos, medalha por região, competências
 
 ## Idiomas
 Texto em `pt` com `speak(text, 'pt'|'en')` (síntese de voz do navegador). Novos idiomas: acrescentar chaves de conteúdo por língua nos ficheiros de `content/`.
+
+## Arena dos Desafios (0.5)
+Jogos de ação em canvas (`src/arcade/`): `levels.ts` (regras e níveis, puro e testado), `arena.ts` (motor), `screens.ts` (menu e fluxo). Modos: zumbis de números, corrida dos números, safari. 30 níveis por modo; cenário novo a cada 3 níveis (`THEMES`); desafio especial a cada 5. Vidas: A=5, B/C=4 (3 a partir do nível 15). Estrelas: 3 sem perder vidas, 2 com uma, 1 com mais. Progresso em `save.arcade[modo] = { best, stars }`. O perfil A só vê imagem e ouve o pedido (a voz do dispositivo lê-o ao abrir cada nível). Nada é violento: os zumbis viram estrelas e os erros tiram corações.
