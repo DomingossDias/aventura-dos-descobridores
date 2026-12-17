@@ -1,4 +1,4 @@
-export type EngineId = 'bridge' | 'sequence' | 'share' | 'syllables' | 'order' | 'choice' | 'classify' | 'budget';
+export type EngineId = 'bridge' | 'sequence' | 'share' | 'syllables' | 'order' | 'choice' | 'classify' | 'budget' | 'world';
 
 export interface MissionDef {
   id: string;
@@ -92,4 +92,37 @@ export interface BudgetRound {
   budget: number;
   items: BudgetItem[];
   hint: string;
+}
+
+/* ---------- Jardim dos Descobridores: missões jogadas dentro do mundo 3D ---------- */
+export type Glyph =
+  | { kind: 'emoji'; text: string }
+  | { kind: 'letter'; text: string }
+  | { kind: 'shape'; shape: Shape; color: string }
+  | { kind: 'flower'; color: string };
+export interface SayLine {
+  text: string;
+  lang?: 'pt' | 'en';
+}
+export interface QuestItemSpec {
+  glyph: Glyph;
+  right: boolean;
+  /** o que se diz em voz alta ao apanhar este objeto */
+  name: SayLine;
+}
+export interface QuestGoal {
+  /** o que procurar (mostrado grande no painel, para quem ainda não lê) */
+  glyph: Glyph;
+  count: number;
+  /** texto curto de apoio (para quem já lê) */
+  caption: string;
+  say: SayLine[];
+  items: QuestItemSpec[];
+  wrong: SayLine;
+  /** palavras ditas a cada objeto certo, por ordem (p. ex. «um», «dois»…) */
+  counting?: SayLine[];
+}
+export interface QuestPlan {
+  goals: QuestGoal[];
+  finish: SayLine[];
 }

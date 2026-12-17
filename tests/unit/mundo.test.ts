@@ -82,12 +82,12 @@ describe('geradores novos', () => {
 });
 
 describe('regiões', () => {
-  it('quatro regiões com 3 missões, competências e motores válidos', async () => {
+  it('cinco regiões com missões, competências e motores válidos', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
     const { REGIONS, allMissions } = await import('../../src/missions/regions');
-    expect(REGIONS.map((r) => r.id)).toEqual(['numeros', 'palavras', 'ciencia', 'decisoes']);
+    expect(REGIONS.map((r) => r.id)).toEqual(['jardim', 'numeros', 'palavras', 'ciencia', 'decisoes']);
     for (const r of REGIONS) {
-      expect(r.missions).toHaveLength(3);
+      expect(r.missions).toHaveLength(r.id === 'jardim' ? 4 : 3);
       for (const m of r.missions) expect(Object.keys(r.skills)).toContain(m.skill);
     }
     const ids = allMissions().map((m) => m.id);
