@@ -22,7 +22,7 @@ export interface Shell {
 }
 
 const BACKDROP: Record<string, BackdropKind> = {
-  bridge: 'river', sequence: 'drums', share: 'orchard', syllables: 'forest', order: 'glade', choice: 'grove',
+  bridge: 'river', sequence: 'drums', share: 'orchard', syllables: 'forest', order: 'glade', choice: 'grove', classify: 'grove', budget: 'orchard',
 };
 
 export function createShell(def: MissionDef, rng: Rng, onExit: () => void): Shell {
@@ -42,7 +42,7 @@ export function createShell(def: MissionDef, rng: Rng, onExit: () => void): Shel
     h('div', { class: 'mission-title' }, def.title),
     progress,
   );
-  const el = h('div', { class: 'screen mission-screen' }, coverSVG(missionBackdrop(BACKDROP[def.engine]), 'mission-bg'), bar, stage, feedback);
+  const el = h('div', { class: 'screen mission-screen' }, coverSVG(missionBackdrop(def.region === 'ciencia' ? 'vale' : def.region === 'decisoes' ? 'cidade' : BACKDROP[def.engine]), 'mission-bg'), bar, stage, feedback);
 
   const shell: Shell = {
     el,
@@ -109,7 +109,7 @@ export async function resultScreen(
     h('p', { class: 'result-msg' }, stars === 3 ? 'Perfeito! Resolveste tudo à primeira.' : 'Aprendeste imenso. Podes repetir a missão para ganhar mais estrelas.'),
     button('Continuar a aventura', onDone, 'btn btn-primary btn-big', 'map'),
   );
-  const el = h('div', { class: 'screen result-screen' }, coverSVG(missionBackdrop(BACKDROP[def.engine]), 'mission-bg'), card);
+  const el = h('div', { class: 'screen result-screen' }, coverSVG(missionBackdrop(def.region === 'ciencia' ? 'vale' : def.region === 'decisoes' ? 'cidade' : BACKDROP[def.engine]), 'mission-bg'), card);
   void (async () => {
     audio.play('win');
     const stars = Array.from(starRow.children);

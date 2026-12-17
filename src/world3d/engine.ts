@@ -50,6 +50,7 @@ export class World3D {
   private bound = false;
 
   constructor(public api: WorldApi, private host: HTMLElement) {
+    if (location.search.includes('debug3d')) (window as unknown as Record<string, unknown>).__w3d = this; // só para capturas de verificação
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.shadowMap.enabled = true;

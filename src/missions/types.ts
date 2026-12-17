@@ -1,4 +1,4 @@
-export type EngineId = 'bridge' | 'sequence' | 'share' | 'syllables' | 'order' | 'choice';
+export type EngineId = 'bridge' | 'sequence' | 'share' | 'syllables' | 'order' | 'choice' | 'classify' | 'budget';
 
 export interface MissionDef {
   id: string;
@@ -12,8 +12,8 @@ export interface MissionDef {
   intro: string[];
   outro: string;
   reward: { item: string; name: string };
-  /** banco de perguntas do motor «choice» */
-  bank?: 'ortografia';
+  /** banco de perguntas (motores «choice» e «order») */
+  bank?: 'ortografia' | 'ciencia' | 'conflitos' | 'ciclos' | 'animais' | 'cidadania';
 }
 
 export interface BridgeStep {
@@ -68,5 +68,28 @@ export interface ChoiceRound {
   prompt: string;
   options: string[];
   answer: number;
+  hint: string;
+}
+
+/* ---------- Vale da Ciência e Cidade das Decisões ---------- */
+export interface ClassifyRound {
+  id: string;
+  title: string;
+  prompt: string;
+  groups: [string, string];
+  /** itens por classificar; `group` é o índice (0/1) do grupo certo */
+  items: { text: string; group: 0 | 1 }[];
+  hint: string;
+}
+export interface BudgetItem {
+  name: string;
+  icon: string;
+  cost: number;
+  need: boolean;
+}
+export interface BudgetRound {
+  title: string;
+  budget: number;
+  items: BudgetItem[];
   hint: string;
 }

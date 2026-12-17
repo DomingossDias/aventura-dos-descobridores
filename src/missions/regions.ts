@@ -1,10 +1,12 @@
 import { store } from '../core/store';
 import { NUMEROS_MISSIONS, REGION_MEDAL as NUMEROS_MEDAL } from './content/numeros';
 import { PALAVRAS_MEDAL, PALAVRAS_MISSIONS } from './content/palavras';
+import { CIENCIA_MEDAL, CIENCIA_MISSIONS } from './content/ciencia';
+import { DECISOES_MEDAL, DECISOES_MISSIONS } from './content/decisoes';
 import { MissionDef } from './types';
 
 export type RegionId = 'numeros' | 'palavras' | 'ciencia' | 'decisoes';
-export type SceneKey = 'Numeros' | 'Palavras';
+export type SceneKey = 'Numeros' | 'Palavras' | 'Ciencia' | 'Decisoes';
 
 export interface RegionDef {
   id: RegionId;
@@ -51,6 +53,44 @@ export const REGIONS: RegionDef[] = [
       return n >= need
         ? { open: true, hint: '' }
         : { open: false, hint: `A Floresta das Palavras abre quando concluíres ${need} missões do Reino dos Números. Já fizeste ${n}.` };
+    },
+  },
+  {
+    id: 'ciencia',
+    name: 'Vale da Ciência',
+    scene: 'Ciencia',
+    missions: CIENCIA_MISSIONS,
+    medal: CIENCIA_MEDAL,
+    skills: {
+      'ciencia.natureza': 'Plantas, corpo humano e método científico (O Laboratório Verde)',
+      'ciencia.animais': 'Classificar seres vivos (Os Animais do Vale)',
+      'ciencia.ciclos': 'Ciclos da natureza e etapas de uma experiência (Os Ciclos da Natureza)',
+    },
+    unlock: () => {
+      const need = 2;
+      const n = doneIn(PALAVRAS_MISSIONS);
+      return n >= need
+        ? { open: true, hint: '' }
+        : { open: false, hint: `O Vale da Ciência abre quando concluíres ${need} missões da Floresta das Palavras. Já fizeste ${n}.` };
+    },
+  },
+  {
+    id: 'decisoes',
+    name: 'Cidade das Decisões',
+    scene: 'Decisoes',
+    missions: DECISOES_MISSIONS,
+    medal: DECISOES_MEDAL,
+    skills: {
+      'decisoes.orcamento': 'Gerir um orçamento e dar prioridade ao essencial (O Orçamento da Aldeia)',
+      'decisoes.necessidades': 'Necessidades e desejos, cidadania e cooperação (Preciso ou Quero?)',
+      'decisoes.conviver': 'Resolver conflitos e tomar decisões (O Tribunal dos Amigos)',
+    },
+    unlock: () => {
+      const need = 2;
+      const n = doneIn(CIENCIA_MISSIONS);
+      return n >= need
+        ? { open: true, hint: '' }
+        : { open: false, hint: `A Cidade das Decisões abre quando concluíres ${need} missões do Vale da Ciência. Já fizeste ${n}.` };
     },
   },
 ];

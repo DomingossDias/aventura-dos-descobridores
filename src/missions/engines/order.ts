@@ -9,7 +9,7 @@ export const orderEngine: Engine = async ({ def, shell, level, record }) => {
   const used: string[] = [];
   for (let r = 0; r < def.rounds; r++) {
     shell.setProgress(r, def.rounds);
-    const round = genOrderRound(level(), shell.rng, used);
+    const round = genOrderRound(level(), shell.rng, used, def.bank);
     used.push(storyIdOf(round.title));
     shell.stage.replaceChildren();
     /** índices (em round.cards) por ordem escolhida */
@@ -18,7 +18,7 @@ export const orderEngine: Engine = async ({ def, shell, level, record }) => {
     let roundMistakes = 0;
     let busy = false;
 
-    const prompt = h('p', { class: 'prompt' }, h('small', {}, round.title), 'Põe as frases pela ordem em que a história acontece.');
+    const prompt = h('p', { class: 'prompt' }, h('small', {}, round.title), (def.bank === 'ciclos' ? 'Põe os passos pela ordem em que acontecem.' : 'Põe as frases pela ordem em que a história acontece.'));
     const listEl = h('ol', { class: 'story-slots', 'aria-label': 'Ordem da história' });
     const poolEl = h('div', { class: 'story-pool', role: 'group', 'aria-label': 'Frases por ordenar' });
     const checkBtn = button('Está pronta!', () => void check(), 'btn btn-primary btn-big', 'check');
@@ -92,7 +92,7 @@ export const orderEngine: Engine = async ({ def, shell, level, record }) => {
     };
 
     shell.stage.append(prompt, listEl, poolEl, h('div', { class: 'controls' }, shell.hintButton(() => round.hint), checkBtn));
-    shell.say('Pensa no que acontece primeiro, no meio e no fim. Toca nas frases pela ordem!', 'info');
+    shell.say((def.bank === 'ciclos' ? 'O que acontece primeiro? E depois? Toca nos passos pela ordem!' : 'Pensa no que acontece primeiro, no meio e no fim. Toca nas frases pela ordem!'), 'info');
     paint();
     await finished;
     if (shell.exited) return mistakes;
